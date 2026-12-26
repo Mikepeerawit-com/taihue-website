@@ -15,6 +15,12 @@ npm run build    # static site in ./out
 npm start        # serve ./out locally
 ```
 
+## Tests
+
+Once: `npx playwright install --only-shell chromium`. Then `npm run typecheck && npm run build && npm test`; the tests open the built `./out`, so rebuild after every change.
+They never contact the form service: a local fake answers, and any other outside request fails the test.
+GitHub runs the same steps on every pull request to `main` (the `site checks` check).
+
 ## Deploy (Vercel)
 
 1. Import the repo in Vercel. No settings needed (framework preset: Next.js).
