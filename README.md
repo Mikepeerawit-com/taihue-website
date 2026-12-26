@@ -19,7 +19,7 @@ npm start        # serve ./out locally
 
 Once: `npx playwright install --only-shell chromium`. Then `npm run typecheck && npm run build && npm test`; the tests open the built `./out`, so rebuild after every change.
 They never contact the form service: a local fake answers, and any other outside request fails the test.
-GitHub runs the same steps on every pull request to `main` (the `site checks` check).
+GitHub runs the same steps on every pull request to `main` or `dev` (the `site checks` check).
 
 ## Deploy (Vercel)
 
