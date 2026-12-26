@@ -1,9 +1,12 @@
-import { test as base, expect, type Request } from "@playwright/test";
+import { test as base, expect, type APIRequestContext, type Request } from "@playwright/test";
 import { getDictionary, type Locale } from "@/lib/i18n";
 
 // Written out here, not imported from lib/, so an accidental change on the site is caught.
 export const FORM_ADDRESS = "https://formsubmit.co/contact@taihue.com";
 export const LIVE_SITE = "https://taihue.com";
+export const CONTACT_EMAIL = "contact@taihue.com";
+/** Every address outside the site that a page may link to. There are none today. */
+export const OUTSIDE_LINKS: string[] = [];
 
 type Text = ReturnType<typeof getDictionary>;
 
@@ -22,13 +25,39 @@ export const languages: { lang: Locale; htmlLang: string }[] = [
 ];
 
 /**
+ * Requests made by a test itself (`request`, `page.request`) do not pass the browser's blocking below.
+ * This keeps them on the local server too, checking every redirect before it is followed.
+ * get(), post() and the rest all go through fetch(); "requests cannot leave the test server" proves it.
+ */
+function keepLocal(api: APIRequestContext, baseURL: string) {
+  const send = api.fetch.bind(api);
+  api.fetch = async (target, options) => {
+    let url = new URL(typeof target === "string" ? target : target.url(), baseURL);
+    for (let hop = 0; hop < 5; hop++) {
+      if (url.origin !== baseURL) throw new Error(`outside request: ${url.href}`);
+      const response = await send(url.href, { ...options, maxRedirects: 0 });
+      const location = response.headers()["location"];
+      if (response.status() < 300 || response.status() > 399 || !location) return response;
+      url = new URL(location, url);
+    }
+    throw new Error(`too many redirects: ${url.href}`);
+  };
+}
+
+/**
  * Every test gets this guarded `context` (and so `page`): only the local test server can be reached.
  * Any other request is blocked and fails the test, as does any page error or console error.
  * `sent` swaps the form service for a local fake and lists what was sent to it. Without `sent`,
  * contacting the form service fails the test like any other outside address.
  */
 export const test = base.extend<{ sent: Request[] }>({
+  request: async ({ request, baseURL }, use) => {
+    keepLocal(request, baseURL!);
+    await use(request);
+  },
+
   context: async ({ context, baseURL }, use) => {
+    keepLocal(context.request, baseURL!);
     const problems: string[] = [];
     context.on("weberror", (e) => problems.push(`page error: ${e.error()}`));
     context.on("console", (m) => {

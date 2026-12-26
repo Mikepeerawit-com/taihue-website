@@ -35,6 +35,15 @@ const forms = [
 
 const attachment = { name: "test-list.pdf", mimeType: "application/pdf", buffer: Buffer.from("made-up test file") };
 
+// What the form says it takes: Excel, PDF or image.
+const promisedFiles = [
+  [".xls", "application/vnd.ms-excel"],
+  [".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
+  [".pdf", "application/pdf"],
+  [".jpg", "image/jpeg"],
+  [".png", "image/png"],
+];
+
 /** Opens a form page and fills in every required field. */
 async function openFilledForm(page: Page, baseURL: string, lang: Locale, form: (typeof forms)[number]) {
   await page.goto(`/${lang}${form.path}`);
@@ -85,7 +94,14 @@ for (const { lang } of languages) {
       for (const { name, label } of form.required) {
         await expect(page.locator("label", { has: page.locator(`[name=${name}]`) })).toContainText(label(t));
       }
-      await page.locator("form [name=attachment]").setInputFiles(attachment);
+      const picker = page.locator("form [name=attachment]");
+      await expect(picker).toBeVisible();
+      const accept = ((await picker.getAttribute("accept")) ?? "").split(",").map((type) => type.trim().toLowerCase());
+      for (const [extension, type] of promisedFiles) {
+        const allowed = [extension, type, type.replace(/\/.*/, "/*")].some((option) => accept.includes(option));
+        expect(allowed, `the file picker offers ${extension} files`).toBe(true);
+      }
+      await picker.setInputFiles(attachment);
       await submit.click();
 
       await expect(page).toHaveURL(`/${lang}/thanks`);
@@ -96,21 +112,25 @@ for (const { lang } of languages) {
       expect(sent[0].method()).toBe("POST");
       expect(sent[0].headers()["content-type"]).toMatch(/^multipart\/form-data; boundary=/);
 
-      const { attachment: file, ...fields } = Object.fromEntries(await readForm(sent[0]));
-      // The complete list: a missing, renamed or extra field (such as a copy to someone else) fails.
-      expect(fields).toEqual({
-        ...Object.fromEntries(form.required.map(({ name, value }) => [name, value.replaceAll("\n", "\r\n")])),
-        _subject: form.subject(t),
-        _template: "table",
-        _next: `${baseURL}/${lang}/thanks`,
-        _honey: "",
-        form: form.type,
-        language: lang,
-      });
-      expect(file).toBeInstanceOf(File);
-      expect((file as File).name).toBe(attachment.name);
-      expect((file as File).type).toBe(attachment.mimeType);
-      expect(await (file as File).text()).toBe(attachment.buffer.toString());
+      const entries = await Promise.all(
+        [...(await readForm(sent[0]))].map(async ([name, value]) => [
+          name,
+          typeof value === "string" ? value : { name: value.name, type: value.type, text: await value.text() },
+        ]),
+      );
+      // The complete list: a missing, renamed, repeated or extra field (such as a copy to someone else) fails.
+      const expected = [
+        ...form.required.map(({ name, value }) => [name, value.replaceAll("\n", "\r\n")]),
+        ["_subject", form.subject(t)],
+        ["_template", "table"],
+        ["_next", `${baseURL}/${lang}/thanks`],
+        ["_honey", ""],
+        ["form", form.type],
+        ["language", lang],
+        ["attachment", { name: attachment.name, type: attachment.mimeType, text: attachment.buffer.toString() }],
+      ];
+      const byName = (a: unknown[], b: unknown[]) => String(a[0]).localeCompare(String(b[0]));
+      expect(entries.sort(byName)).toEqual(expected.sort(byName));
     });
   }
 }

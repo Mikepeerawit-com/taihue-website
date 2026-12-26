@@ -2,14 +2,20 @@ import { readdirSync, readFileSync } from "node:fs";
 import { expect, languages, LIVE_SITE, pages, test } from "./fixtures";
 
 test("every built page is tested", () => {
-  const built = languages.flatMap(({ lang }) => [
-    ...readdirSync("out").filter((f) => f === `${lang}.html`).map(() => `/${lang}`),
-    ...readdirSync(`out/${lang}`, { recursive: true, encoding: "utf8" })
-      .filter((f) => f.endsWith(".html"))
-      .map((f) => `/${lang}/${f.replaceAll("\\", "/").replace(/\.html$/, "")}`),
-  ]);
+  const notTested = ["/index", "/404", "/_not-found"]; // the fallback for / and the "not found" pages
+  const built = readdirSync("out", { recursive: true, encoding: "utf8" })
+    .filter((file) => file.endsWith(".html"))
+    .map((file) => `/${file.replaceAll("\\", "/").replace(/\.html$/, "")}`)
+    .filter((page) => !notTested.includes(page));
   const tested = languages.flatMap(({ lang }) => pages.map((p) => `/${lang}${p.path}`));
   expect(built.sort()).toEqual(tested.sort());
+});
+
+test("requests cannot leave the test server", async ({ request, page }) => {
+  for (const api of [request, page.request]) {
+    await expect(api.get("//outside.invalid/")).rejects.toThrow("outside request");
+    await expect(api.post("https://outside.invalid/")).rejects.toThrow("outside request");
+  }
 });
 
 test("unknown addresses give 404", async ({ request }) => {
@@ -28,9 +34,11 @@ test("/ goes to /en", async ({ page }) => {
 test("robots.txt allows the site and points at the sitemap", async ({ request }) => {
   const response = await request.get("/robots.txt");
   expect(response.status()).toBe(200);
-  const lines = (await response.text()).split("\n").map((line) => line.trim());
-  expect(lines).toContain(`Sitemap: ${LIVE_SITE}/sitemap.xml`);
-  expect(lines).not.toContain("Disallow: /");
+  // Without comments, spaces and capitals, which mean nothing in robots.txt.
+  const lines = (await response.text()).split("\n").map((line) => line.replace(/#.*|\s/g, "").toLowerCase());
+  expect(lines).toContain(`sitemap:${LIVE_SITE}/sitemap.xml`);
+  expect(lines).not.toContain("disallow:/");
+  expect(lines).not.toContain("disallow:/*");
 });
 
 test("sitemap.xml lists every public page in every language", async ({ request }) => {

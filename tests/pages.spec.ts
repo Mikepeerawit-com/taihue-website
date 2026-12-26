@@ -1,6 +1,6 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { getDictionary, localeLabel } from "@/lib/i18n";
-import { expect, languages, LIVE_SITE, pages, test } from "./fixtures";
+import { CONTACT_EMAIL, expect, languages, LIVE_SITE, OUTSIDE_LINKS, pages, test } from "./fixtures";
 
 /** Checks that an address opens and, if it has an #anchor, that the anchor is on that page. */
 async function expectTargetExists(page: Page, request: APIRequestContext, url: URL) {
@@ -29,6 +29,7 @@ for (const { lang, htmlLang } of languages) {
       expect(heading(t)).not.toBe("");
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading(t));
 
+      expect(await page.locator("img").count(), "images on the page").toBeGreaterThan(0);
       const broken = await page.locator("img").evaluateAll(async (images) => {
         const results = await Promise.all(
           (images as HTMLImageElement[]).map((img) => {
@@ -44,7 +45,7 @@ for (const { lang, htmlLang } of languages) {
       expect(broken, "images that do not load").toEqual([]);
     });
 
-    test(`${address} has no dead links`, async ({ page, request, baseURL }) => {
+    test(`${address} has no dead or wrong links`, async ({ page, request, baseURL }) => {
       await page.goto(address);
       const hrefs = await page.locator("a").evaluateAll((links) => links.map((a) => a.getAttribute("href") ?? ""));
       expect(hrefs.length).toBeGreaterThan(0);
@@ -52,9 +53,22 @@ for (const { lang, htmlLang } of languages) {
         expect.soft(href, "a link without an address").not.toBe("");
         const url = new URL(href, page.url());
         if (url.origin === baseURL || url.origin === LIVE_SITE) await expectTargetExists(page, request, url);
+        else expect.soft([`mailto:${CONTACT_EMAIL}`, ...OUTSIDE_LINKS], "allowed outside links").toContain(href);
       }
+      const email = page.locator(`a[href="mailto:${CONTACT_EMAIL}"]`).filter({ visible: true, hasText: CONTACT_EMAIL });
+      await expect(email.first(), "the contact email").toBeVisible();
     });
   }
+
+  test(`/${lang} leads to the quote and supplier pages`, async ({ page }) => {
+    for (const target of [`/${lang}/quote`, `/${lang}/suppliers`]) {
+      await page.goto(`/${lang}`);
+      const link = page.locator(`a[href="${target}"]`).filter({ visible: true }).first();
+      await expect(link, `a link to ${target}`).toBeVisible();
+      await link.click();
+      await expect(page).toHaveURL(target);
+    }
+  });
 
   for (const { path } of pages.filter((p) => p.public)) {
     test(`/${lang}${path} phone menu opens and its links work`, async ({ page }) => {
