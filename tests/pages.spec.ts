@@ -1,0 +1,125 @@
+import type { APIRequestContext, Page } from "@playwright/test";
+import { getDictionary, localeLabel } from "@/lib/i18n";
+import { CONTACT_EMAIL, expect, languages, LIVE_SITE, OUTSIDE_LINKS, pages, test } from "./fixtures";
+
+/** Checks that an address opens and, if it has an #anchor, that the anchor is on that page. */
+async function expectTargetExists(page: Page, request: APIRequestContext, url: URL) {
+  const response = await request.get(url.pathname + url.search);
+  expect.soft(response.status(), `link to ${url.href}`).toBe(200);
+  if (!url.hash) return;
+  const found = await page.evaluate(
+    ([html, id]) => new DOMParser().parseFromString(html, "text/html").getElementById(id) !== null,
+    [await response.text(), decodeURIComponent(url.hash.slice(1))],
+  );
+  expect.soft(found, `anchor in link to ${url.href}`).toBe(true);
+}
+
+for (const { lang, htmlLang } of languages) {
+  const t = getDictionary(lang);
+
+  for (const { path, public: isPublic, title, heading } of pages) {
+    const address = `/${lang}${path}`;
+
+    test(`${address} opens with its title, heading and images`, async ({ page }) => {
+      const response = await page.goto(address);
+      expect(response?.status()).toBe(200);
+      await expect(page.locator("html")).toHaveAttribute("lang", htmlLang);
+      expect(title(t)).not.toBe("");
+      await expect(page).toHaveTitle(title(t));
+      expect(heading(t)).not.toBe("");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading(t));
+
+      // The thanks page has only the header and footer logos.
+      if (isPublic) expect(await page.locator("main img").count(), "images in the page content").toBeGreaterThan(0);
+      const broken = await page.locator("img").evaluateAll(async (images) => {
+        const results = await Promise.all(
+          (images as HTMLImageElement[]).map((img) => {
+            img.loading = "eager"; // also load the ones further down the page
+            return img.decode().then(
+              () => null,
+              () => img.src,
+            );
+          }),
+        );
+        return results.filter((src) => src !== null);
+      });
+      expect(broken, "images that do not load").toEqual([]);
+    });
+
+    test(`${address} has no dead or wrong links`, async ({ page, request, baseURL }) => {
+      await page.goto(address);
+      const hrefs = await page.locator("a").evaluateAll((links) => links.map((a) => a.getAttribute("href") ?? ""));
+      expect(hrefs.length).toBeGreaterThan(0);
+      for (const href of new Set(hrefs)) {
+        expect.soft(href, "a link without an address").not.toBe("");
+        const url = new URL(href, page.url());
+        if (url.origin === baseURL || url.origin === LIVE_SITE) await expectTargetExists(page, request, url);
+        else expect.soft([`mailto:${CONTACT_EMAIL}`, ...OUTSIDE_LINKS], "allowed outside links").toContain(href);
+      }
+      const email = page.locator(`a[href="mailto:${CONTACT_EMAIL}"]`).filter({ visible: true, hasText: CONTACT_EMAIL });
+      await expect(email.first(), "the contact email").toBeVisible();
+    });
+  }
+
+  test(`/${lang} leads to the quote and supplier pages`, async ({ page }) => {
+    for (const target of [`/${lang}/quote`, `/${lang}/suppliers`]) {
+      await page.goto(`/${lang}`);
+      const link = page.locator(`a[href="${target}"]`).filter({ visible: true }).first();
+      await expect(link, `a link to ${target}`).toBeVisible();
+      await link.click();
+      await expect(page).toHaveURL(target);
+    }
+  });
+
+  for (const { path } of pages.filter((p) => p.public)) {
+    test(`/${lang}${path} phone menu opens and its links work`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const button = page.getByRole("button", { name: t.ui.menu, exact: true });
+      const menu = page.locator("#mobile-menu");
+      const links = [
+        { label: t.nav.home, href: `/${lang}`, heading: t.hero.title },
+        { label: t.nav.services, href: `/${lang}#services`, heading: t.hero.title },
+        { label: t.nav.contact, href: `/${lang}${path}#contact` },
+        { label: t.nav.quote, href: `/${lang}/quote`, heading: t.quotePage.title },
+      ];
+
+      for (const { label, href, heading } of links) {
+        await page.goto(`/${lang}${path}`);
+        await expect(menu).toBeHidden();
+        // The button only reacts once the page's script has started, so press until it does.
+        await expect(async () => {
+          if ((await button.getAttribute("aria-expanded")) === "false") await button.click();
+          await expect(menu).toBeVisible({ timeout: 500 });
+        }).toPass({ timeout: 5_000 });
+        await expect(menu.getByRole("link")).toHaveCount(links.length);
+
+        const samePage = href.split("#")[0] === `/${lang}${path}` && href.includes("#");
+        const opened = samePage ? null : page.waitForResponse((r) => r.request().isNavigationRequest());
+        await menu.getByRole("link", { name: label, exact: true }).click();
+        if (opened) expect((await opened).status()).toBe(200);
+        await expect(page).toHaveURL(href);
+        await expect(menu).toBeHidden();
+        if (heading) await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+        const anchor = href.split("#")[1];
+        if (anchor) await expect(page.locator(`#${anchor}`)).toBeInViewport();
+      }
+    });
+  }
+}
+
+for (const { path } of pages) {
+  test(`language switchers stay on ${path || "the home page"}`, async ({ page }) => {
+    await page.goto(`/en${path}`);
+    for (const area of ["banner", "contentinfo"] as const) {
+      for (const { lang, htmlLang } of [languages[1], languages[2], languages[0]]) {
+        await page
+          .getByRole(area)
+          .getByRole("navigation", { name: "Language" })
+          .getByRole("link", { name: localeLabel[lang], exact: true })
+          .click();
+        await expect(page).toHaveURL(`/${lang}${path}`);
+        await expect(page.locator("html")).toHaveAttribute("lang", htmlLang);
+      }
+    }
+  });
+}
