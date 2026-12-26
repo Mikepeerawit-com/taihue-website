@@ -22,7 +22,7 @@ export default defineConfig({
   webServer: {
     command: "node tests/serve.mjs",
     env: { PORT: String(port) },
-    url: `${baseURL}/en`,
+    port, // not a url: that check would follow redirects, even to an outside address
     reuseExistingServer: false,
   },
 });

@@ -17,7 +17,7 @@ async function expectTargetExists(page: Page, request: APIRequestContext, url: U
 for (const { lang, htmlLang } of languages) {
   const t = getDictionary(lang);
 
-  for (const { path, title, heading } of pages) {
+  for (const { path, public: isPublic, title, heading } of pages) {
     const address = `/${lang}${path}`;
 
     test(`${address} opens with its title, heading and images`, async ({ page }) => {
@@ -29,7 +29,8 @@ for (const { lang, htmlLang } of languages) {
       expect(heading(t)).not.toBe("");
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading(t));
 
-      expect(await page.locator("img").count(), "images on the page").toBeGreaterThan(0);
+      // The thanks page has only the header and footer logos.
+      if (isPublic) expect(await page.locator("main img").count(), "images in the page content").toBeGreaterThan(0);
       const broken = await page.locator("img").evaluateAll(async (images) => {
         const results = await Promise.all(
           (images as HTMLImageElement[]).map((img) => {

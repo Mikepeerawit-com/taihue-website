@@ -31,14 +31,13 @@ test("/ goes to /en", async ({ page }) => {
   await expect(page).toHaveURL("/en");
 });
 
-test("robots.txt allows the site and points at the sitemap", async ({ request }) => {
+test("robots.txt blocks nothing and points at the sitemap", async ({ request }) => {
   const response = await request.get("/robots.txt");
   expect(response.status()).toBe(200);
   // Without comments, spaces and capitals, which mean nothing in robots.txt.
   const lines = (await response.text()).split("\n").map((line) => line.replace(/#.*|\s/g, "").toLowerCase());
   expect(lines).toContain(`sitemap:${LIVE_SITE}/sitemap.xml`);
-  expect(lines).not.toContain("disallow:/");
-  expect(lines).not.toContain("disallow:/*");
+  expect(lines.filter((line) => /^disallow:./.test(line)), "blocked addresses").toEqual([]);
 });
 
 test("sitemap.xml lists every public page in every language", async ({ request }) => {
