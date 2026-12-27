@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { getDictionary } from "@/lib/i18n";
 import { expect, languages, LIVE_SITE, pages, test } from "./fixtures";
 
 test("every built page is tested", () => {
@@ -23,6 +24,30 @@ test("unknown addresses give 404", async ({ request }) => {
     expect((await request.get(address)).status(), address).toBe(404);
   }
 });
+
+for (const { lang } of languages) {
+  test(`a missing page below /${lang} helps visitors back in every language`, async ({ request, page }) => {
+    const response = await request.get(`/${lang}/no-such-page`);
+    expect(response.status()).toBe(404);
+    // Shown with status 200 here: the browser logs a 404 as an error, and any console error fails the test.
+    expect(await response.text()).toBe(readFileSync("out/404.html", "utf8"));
+    await page.route(`**/${lang}/no-such-page`, async (route) => route.fulfill({ contentType: "text/html", body: await response.text() }));
+    await page.goto(`/${lang}/no-such-page`);
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page).toHaveTitle("Page not found | Taihue");
+    await expect(page.locator("meta[name=robots]").first()).toHaveAttribute("content", /noindex/);
+    for (const { lang: to, htmlLang } of languages) {
+      const t = getDictionary(to).notFound;
+      const part = page.locator(`section[lang="${htmlLang}"]`);
+      await expect(part.getByRole("heading", { name: t.title, exact: true })).toBeVisible();
+      await expect(part.getByText(t.body, { exact: true })).toBeVisible();
+      await expect(part.getByRole("link", { name: t.home, exact: true })).toHaveAttribute("href", `/${to}`);
+    }
+    await page.locator(`a[href="/${lang}"]`).click();
+    await expect(page).toHaveURL(`/${lang}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(getDictionary(lang).hero.title);
+  });
+}
 
 test("/ goes to /en", async ({ page }) => {
   const { redirects } = JSON.parse(readFileSync("vercel.json", "utf8"));

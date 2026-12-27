@@ -157,6 +157,11 @@ const en = {
     body: "We will reply by email. If it is urgent, write to us at",
     back: "Back to home",
   },
+  notFound: {
+    title: "Page not found",
+    body: "This page does not exist or has moved.",
+    home: "Go to the home page",
+  },
 };
 
 export type Dictionary = typeof en;
@@ -304,6 +309,11 @@ const th: Dictionary = {
     body: "เราจะตอบกลับทางอีเมล หากเป็นเรื่องเร่งด่วน ติดต่อได้ที่",
     back: "กลับหน้าแรก",
   },
+  notFound: {
+    title: "ไม่พบหน้านี้",
+    body: "หน้านี้ไม่มีอยู่หรือถูกย้ายไปแล้ว",
+    home: "ไปที่หน้าแรก",
+  },
 };
 
 const zh: Dictionary = {
@@ -448,6 +458,11 @@ const zh: Dictionary = {
     title: "谢谢，我们已收到您的信息。",
     body: "我们会通过邮件回复。如有紧急需求，请直接来信：",
     back: "返回首页",
+  },
+  notFound: {
+    title: "找不到页面",
+    body: "该页面不存在或已移动。",
+    home: "前往首页",
   },
 };
 
