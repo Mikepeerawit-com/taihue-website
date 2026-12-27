@@ -47,12 +47,15 @@
   animation-delay: var(--d, 0ms);
 }
 
-/* Sections: fade in as they scroll into view (browsers without scroll timelines just show them) */
-@supports (animation-timeline: view()) {
-  .reveal {
-    animation: fade-up linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 40%;
+/* Sections: fade in as they scroll into view (browsers without scroll timelines just show them).
+   Screen only: on paper nothing scrolls, so unseen sections would stay invisible. */
+@media screen {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: fade-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
   }
 }
 
