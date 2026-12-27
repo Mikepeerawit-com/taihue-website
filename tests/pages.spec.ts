@@ -320,6 +320,26 @@ for (const { lang, htmlLang } of languages) {
     await expect(button).toBeFocused();
   });
 
+  test(`/${lang} top bar is solid white on every page`, async ({ page }) => {
+    for (const { path } of pages) {
+      await page.goto(`/${lang}${path}`);
+      await expect(page.getByRole("banner"), `the top bar on /${lang}${path}`).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    }
+  });
+
+  test(`/${lang} phone menu is solid white`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/${lang}`);
+    const button = page.getByRole("button", { name: t.ui.menu, exact: true });
+    const menu = page.locator("#mobile-menu");
+    // The button only reacts once the page's script has started, so press until it does.
+    await expect(async () => {
+      if ((await button.getAttribute("aria-expanded")) === "false") await button.click();
+      await expect(menu).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 5_000 });
+    await expect(menu).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  });
+
   for (const address of [`/${lang}`, `/${lang}/quote`]) {
     test(`${address} phone menu marks the page that is open`, async ({ page }) => {
       await page.setViewportSize({ width: 375, height: 812 });
