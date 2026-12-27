@@ -61,6 +61,14 @@ for (const { lang, htmlLang } of languages) {
     });
   }
 
+  test(`/${lang} pages show the current year in the footer, not the year of the build`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2027-06-01T12:00:00Z"));
+    for (const { path } of pages) {
+      await page.goto(`/${lang}${path}`);
+      await expect(page.getByRole("contentinfo")).toContainText(`© 2027 ${t.companyName}`);
+    }
+  });
+
   test(`/${lang} leads to the quote and supplier pages`, async ({ page }) => {
     for (const target of [`/${lang}/quote`, `/${lang}/suppliers`]) {
       await page.goto(`/${lang}`);

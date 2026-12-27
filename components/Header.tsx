@@ -1,4 +1,5 @@
 import { contactEmail, localeLabel, locales, type Dictionary, type Locale } from "@/lib/i18n";
+import CurrentYear from "./CurrentYear";
 import MobileMenu from "./MobileMenu";
 
 export function LangSwitcher({ lang, suffix = "", dark = false }: { lang: Locale; suffix?: string; dark?: boolean }) {
@@ -131,7 +132,7 @@ export function Footer({ lang, t, path = "" }: { lang: Locale; t: Dictionary; pa
       </div>
       <div className="border-t border-white/10">
         <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-slate-500 sm:px-6">
-          © {new Date().getFullYear()} {t.companyName} {t.footer.rights}
+          © <CurrentYear buildYear={new Date().getFullYear()} /> {t.companyName} {t.footer.rights}
         </p>
       </div>
     </footer>
