@@ -48,7 +48,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
             </p>
             <div className="fade-up mt-9 flex flex-col gap-3 sm:flex-row" style={{ "--d": "240ms" } as React.CSSProperties}>
               <a
-                href={`/${lang}/quote`}
+                href={`/${lang}/quote#form`}
                 className="group inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-7 py-3.5 text-base font-semibold text-white transition hover:bg-brand-500"
               >
                 {t.hero.primary}
@@ -95,7 +95,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <SectionHead title={t.choose.title} lead={t.choose.desc} />
             <a
-              href={`/${lang}/quote`}
+              href={`/${lang}/quote#form`}
               className="group mt-8 inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-8 py-4 text-lg font-semibold text-white transition hover:bg-brand-700"
             >
               {t.choose.button}

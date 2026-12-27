@@ -617,7 +617,7 @@ for (const { lang, htmlLang } of languages) {
     // The top button and the one further down may share a label, so check them together.
     const quoteButtons = named(main, t.hero.primary).or(named(main, t.choose.button));
     await expect(quoteButtons).toHaveCount(2);
-    for (const button of await quoteButtons.all()) await expect(button).toHaveAttribute("href", `/${lang}/quote`);
+    for (const button of await quoteButtons.all()) await expect(button).toHaveAttribute("href", `/${lang}/quote#form`);
     await expect(named(main, t.choose.supplierLink)).toHaveAttribute("href", `/${lang}/suppliers`);
 
     // The footer menu can use the same labels, so look only at the buttons outside it.
@@ -649,6 +649,16 @@ for (const { lang, htmlLang } of languages) {
       expect(box!.y + box!.height, `supplier link bottom edge at ${width}px`).toBeLessThanOrEqual(800);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `page width at ${width}px`).toBeLessThanOrEqual(width);
     }
+  });
+
+  test(`/${lang} top button lands on the quote form`, async ({ page }) => {
+    await page.goto(`/${lang}`);
+    await page.getByRole("main").getByRole("link", { name: t.hero.primary, exact: true }).first().click();
+    await expect(page).toHaveURL(`/${lang}/quote#form`);
+    const section = page.locator("#form");
+    await expect(section).toBeInViewport();
+    await expect(section.getByRole("heading", { name: t.quote.title, exact: true })).toBeInViewport();
+    await expect(section.locator("form")).toBeVisible();
   });
 
   for (const [path, label] of [
