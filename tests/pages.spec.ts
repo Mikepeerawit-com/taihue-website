@@ -114,6 +114,18 @@ for (const { lang, htmlLang } of languages) {
         expect(response.status(), "the picture opens").toBe(200);
         expect(response.headers()["content-type"], "the picture's type").toBe("image/png");
       });
+
+      test(`${address} shows its content with animations on`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: "no-preference" }); // the other tests run with animations off
+        await page.goto(address);
+        const animated = page.locator(".fade-up, .reveal");
+        expect(await animated.count(), "animated parts of the page").toBeGreaterThan(0);
+        for (const [i, part] of (await animated.all()).entries()) {
+          await part.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+          expect(await part.evaluate((el) => getComputedStyle(el).animationName), `animation of part ${i + 1}`).toBe("fade-up");
+          await expect(part, `animated part ${i + 1}`).toHaveCSS("opacity", "1");
+        }
+      });
     }
   }
 
