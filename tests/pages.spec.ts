@@ -73,6 +73,14 @@ for (const { lang, htmlLang } of languages) {
       expect(elsewhere, "links that leave the visitor's language").toEqual([]);
     });
 
+    test(`${address} marks its own language in both language menus`, async ({ page }) => {
+      await page.goto(address);
+      for (const area of ["banner", "contentinfo"] as const) {
+        const menu = page.getByRole(area).getByRole("navigation", { name: t.ui.language, exact: true });
+        await expect(menu.locator('a[aria-current="page"]'), `the marked language in the ${area}`).toHaveText([localeLabel[lang]]);
+      }
+    });
+
     test(`${address} gives search engines the right addresses`, async ({ page }) => {
       await page.goto(address);
       const canonical = await page.locator("link[rel=canonical]").evaluateAll((links) => links.map((l) => l.getAttribute("href")));
