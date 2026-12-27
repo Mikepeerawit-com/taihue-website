@@ -161,6 +161,26 @@ for (const { lang, htmlLang } of languages) {
     }
   });
 
+  test(`/${lang} gives search engines the right company details`, async ({ page, request }) => {
+    await page.goto(`/${lang}`);
+    const scripts = await page.locator('script[type="application/ld+json"]').allTextContents();
+    expect(scripts, "blocks of company details").toHaveLength(1);
+    const company = JSON.parse(scripts[0]);
+    expect(company["@type"]).toBe("Organization");
+    expect(company.name, "the company name").toMatch(/\S/);
+    expect(company.url, "the web address").toBe(LIVE_SITE);
+    expect(company.email, "the contact email").toBe(CONTACT_EMAIL);
+    expect(t.meta.description).toMatch(/\S/);
+    expect(company.description, "the description").toBe(t.meta.description);
+
+    const logo = new URL(company.logo);
+    expect(logo.origin, "the logo's site").toBe(LIVE_SITE);
+    // Only the path, so the logo comes from the local test server and not the live site.
+    const response = await request.get(logo.pathname);
+    expect(response.status(), "the logo opens").toBe(200);
+    expect(response.headers()["content-type"], "the logo's type").toMatch(/^image\//);
+  });
+
   test(`/${lang} leads to the quote and supplier pages`, async ({ page }) => {
     for (const target of [`/${lang}/quote`, `/${lang}/suppliers`]) {
       await page.goto(`/${lang}`);
