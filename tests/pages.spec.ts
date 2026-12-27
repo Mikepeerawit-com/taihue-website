@@ -807,7 +807,11 @@ for (const { lang, htmlLang } of languages) {
     }
   });
 
-  for (const path of ["", "/quote"]) {
+  for (const { path, name } of [
+    { path: "", name: t.nav.home },
+    { path: "/quote", name: t.nav.quote },
+    { path: "/suppliers", name: t.nav.suppliers },
+  ]) {
     test(`/${lang}${path} computer menu has the right links and marks the page that is open`, async ({ page }) => {
       await page.goto(`/${lang}${path}`);
       const banner = page.getByRole("banner");
@@ -816,6 +820,7 @@ for (const { lang, htmlLang } of languages) {
         [t.nav.home, `/${lang}`],
         [t.nav.services, `/${lang}#services`],
         [t.nav.quote, `/${lang}/quote`],
+        [t.nav.suppliers, `/${lang}/suppliers`],
         [t.nav.contact, `/${lang}${path}#contact`],
       ]) {
         await expect(banner.getByRole("link", { name: label, exact: true }), `the menu link "${label}"`).toHaveAttribute("href", href);
@@ -824,7 +829,7 @@ for (const { lang, htmlLang } of languages) {
       // The language menu marks its own link; its links have hreflang.
       const current = banner.locator('a[aria-current="page"]:not([hreflang])').filter({ visible: true });
       await expect(current).toHaveCount(1);
-      await expect(current).toHaveText(path ? t.nav.quote : t.nav.home);
+      await expect(current).toHaveText(name);
     });
   }
 
@@ -939,6 +944,7 @@ for (const { lang, htmlLang } of languages) {
         [t.nav.home, `/${lang}`],
         [t.nav.services, `/${lang}#services`],
         [t.nav.quote, `/${lang}/quote`],
+        [t.nav.suppliers, `/${lang}/suppliers`],
         [t.nav.contact, `/${lang}${path}#contact`],
       ] as const;
 
@@ -1258,7 +1264,7 @@ for (const { lang, htmlLang } of languages) {
     await expect(page.getByRole("banner").locator("a[hreflang]").last()).toBeFocused();
   });
 
-  for (const address of [`/${lang}`, `/${lang}/quote`]) {
+  for (const address of [`/${lang}`, `/${lang}/quote`, `/${lang}/suppliers`]) {
     test(`${address} phone menu marks the page that is open`, async ({ page }) => {
       await page.setViewportSize({ width: 375, height: 812 });
       await page.goto(address);
@@ -1320,6 +1326,7 @@ for (const { lang, htmlLang } of languages) {
       const links = [
         { label: t.nav.home, href: `/${lang}`, heading: t.hero.title },
         { label: t.nav.services, href: `/${lang}#services`, heading: t.hero.title },
+        { label: t.nav.suppliers, href: `/${lang}/suppliers`, heading: t.supplierPage.title },
         { label: t.nav.contact, href: `/${lang}${path}#contact` },
         { label: t.nav.quote, href: `/${lang}/quote`, heading: t.quotePage.title },
       ];

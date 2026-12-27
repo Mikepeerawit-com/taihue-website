@@ -42,7 +42,7 @@ function navLinks(lang: Locale, t: Dictionary, path: string, suppliers = false) 
 }
 
 export default function Header({ lang, t, path = "", minimal = false }: { lang: Locale; t: Dictionary; path?: string; minimal?: boolean }) {
-  const links = navLinks(lang, t, path);
+  const links = navLinks(lang, t, path, true);
   const current = `/${lang}${path}`;
   const quoteHref = `/${lang}/quote`;
   const cta = "rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-600/30 transition hover:-translate-y-0.5 hover:bg-brand-700";
