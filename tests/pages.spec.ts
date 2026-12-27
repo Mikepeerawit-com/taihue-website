@@ -171,6 +171,24 @@ for (const { lang, htmlLang } of languages) {
     }
   });
 
+  test(`/${lang} shows every service, reason and step`, async ({ page }) => {
+    await page.goto(`/${lang}`);
+    for (const [id, items] of [
+      ["services", t.services.items],
+      ["why", t.why.items],
+      ["how", t.how.steps],
+    ] as const) {
+      expect(items.length, `texts for #${id}`).toBeGreaterThan(0);
+      const section = page.locator(`#${id}`);
+      const titles = section.locator("dt, h3");
+      const descriptions = section.locator("dd, h3 + p");
+      // A list of texts must match in number and order, so a missing or repeated item fails.
+      await expect(titles, `titles in #${id}`).toHaveText(items.map((item) => item.title));
+      await expect(descriptions, `descriptions in #${id}`).toHaveText(items.map((item) => item.desc));
+      for (const part of [...(await titles.all()), ...(await descriptions.all())]) await expect(part).toBeVisible();
+    }
+  });
+
   test(`/${lang} main buttons open the right form`, async ({ page }) => {
     await page.goto(`/${lang}`);
     const main = page.getByRole("main");
