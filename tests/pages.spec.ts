@@ -163,6 +163,25 @@ for (const { lang, htmlLang } of languages) {
     await expect(footerButtons.and(named(footer, t.hero.secondary))).toHaveAttribute("href", `/${lang}/suppliers`);
   });
 
+  test(`/${lang}/quote phone menu closes with Escape`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(`/${lang}/quote`);
+    const button = page.getByRole("button", { name: t.ui.menu, exact: true });
+    const menu = page.locator("#mobile-menu");
+    // The button only reacts once the page's script has started, so press until it does.
+    await expect(async () => {
+      if ((await button.getAttribute("aria-expanded")) === "false") await button.click();
+      await expect(menu).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 5_000 });
+
+    await page.keyboard.press("Tab");
+    await expect(menu.getByRole("link").first()).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(button).toBeFocused();
+  });
+
   for (const { path } of pages.filter((p) => p.public)) {
     test(`/${lang}${path} phone menu opens and its links work`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
