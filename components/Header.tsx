@@ -2,10 +2,10 @@ import { contactEmail, localeLabel, locales, type Dictionary, type Locale } from
 import CurrentYear from "./CurrentYear";
 import MobileMenu from "./MobileMenu";
 
-export function LangSwitcher({ lang, suffix = "", dark = false }: { lang: Locale; suffix?: string; dark?: boolean }) {
+export function LangSwitcher({ lang, label, suffix = "", dark = false }: { lang: Locale; label: string; suffix?: string; dark?: boolean }) {
   return (
     <nav
-      aria-label="Language"
+      aria-label={label}
       className={`flex items-center rounded-full border p-0.5 text-sm ${dark ? "border-white/15 bg-white/5" : "border-slate-200 bg-white/80"}`}
     >
       {locales.map((l) => (
@@ -74,7 +74,7 @@ export default function Header({ lang, t, path = "", minimal = false }: { lang: 
           </nav>
         )}
         <div className="flex items-center gap-1.5 sm:gap-3">
-          <LangSwitcher lang={lang} suffix={path} />
+          <LangSwitcher lang={lang} label={t.ui.language} suffix={path} />
           {!minimal && (
             <a href={quoteHref} className={`hidden sm:inline-block lg:hidden ${cta}`}>
               {t.nav.quote}
@@ -126,7 +126,7 @@ export function Footer({ lang, t, path = "" }: { lang: Locale; t: Dictionary; pa
           </div>
           <p className={`mt-7 ${head}`}>{t.ui.language}</p>
           <div className="mt-3 flex">
-            <LangSwitcher lang={lang} suffix={path} dark />
+            <LangSwitcher lang={lang} label={t.ui.language} suffix={path} dark />
           </div>
         </div>
       </div>

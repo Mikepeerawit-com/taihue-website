@@ -72,6 +72,13 @@ for (const { lang, htmlLang } of languages) {
     }
   });
 
+  test(`/${lang} pages name both language menus in their own language`, async ({ page }) => {
+    for (const { path } of pages) {
+      await page.goto(`/${lang}${path}`);
+      await expect(page.getByRole("navigation", { name: t.ui.language, exact: true })).toHaveCount(2);
+    }
+  });
+
   test(`/${lang} leads to the quote and supplier pages`, async ({ page }) => {
     for (const target of [`/${lang}/quote`, `/${lang}/suppliers`]) {
       await page.goto(`/${lang}`);
@@ -121,15 +128,17 @@ for (const { lang, htmlLang } of languages) {
 for (const { path } of pages) {
   test(`language switchers stay on ${path || "the home page"}`, async ({ page }) => {
     await page.goto(`/en${path}`);
+    let current = languages[0].lang; // the menu is named in the language of the page it is on
     for (const area of ["banner", "contentinfo"] as const) {
       for (const { lang, htmlLang } of [languages[1], languages[2], languages[0]]) {
         await page
           .getByRole(area)
-          .getByRole("navigation", { name: "Language" })
+          .getByRole("navigation", { name: getDictionary(current).ui.language, exact: true })
           .getByRole("link", { name: localeLabel[lang], exact: true })
           .click();
         await expect(page).toHaveURL(`/${lang}${path}`);
         await expect(page.locator("html")).toHaveAttribute("lang", htmlLang);
+        current = lang;
       }
     }
   });
