@@ -82,6 +82,7 @@ const en = {
     phone: "Phone",
     optional: "optional",
     fileHint: "Excel, PDF or image. Max 5 MB.",
+    fileTooBig: "This file is over 5 MB. Please choose a smaller file.",
     honeypot: "Leave this field empty",
   },
   quote: {
@@ -234,6 +235,7 @@ const th: Dictionary = {
     phone: "โทรศัพท์",
     optional: "ไม่บังคับ",
     fileHint: "ไฟล์ Excel, PDF หรือรูปภาพ ขนาดไม่เกิน 5 MB",
+    fileTooBig: "ไฟล์นี้มีขนาดเกิน 5 MB กรุณาเลือกไฟล์ที่เล็กกว่านี้",
     honeypot: "กรุณาเว้นช่องนี้ว่างไว้",
   },
   quote: {
@@ -384,6 +386,7 @@ const zh: Dictionary = {
     phone: "电话",
     optional: "选填",
     fileHint: "支持 Excel、PDF 或图片，不超过 5 MB。",
+    fileTooBig: "该文件超过 5 MB，请选择更小的文件。",
     honeypot: "请勿填写此栏",
   },
   quote: {

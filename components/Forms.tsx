@@ -1,4 +1,5 @@
 import { formAction, siteUrl, type Dictionary, type Locale } from "@/lib/i18n";
+import FileInput from "./FileInput";
 import NextUrl from "./NextUrl";
 
 const ACCEPT = ".xls,.xlsx,.pdf,.png,.jpg,.jpeg,.webp,image/*";
@@ -75,11 +76,11 @@ function FileField({ label, t }: { label: string; t: Dictionary }) {
   return (
     <label className="block sm:col-span-2">
       <Label text={label} optional={t.form.optional} />
-      <input
+      <FileInput
         className="mt-1 block w-full rounded-lg border border-dashed border-slate-300 bg-white text-sm text-slate-600 file:mr-3 file:cursor-pointer file:border-0 file:bg-brand-50 file:px-4 file:py-2.5 file:font-medium file:text-brand-700"
-        type="file"
         name="attachment"
         accept={ACCEPT}
+        tooBig={t.form.fileTooBig}
       />
       <span className="mt-1 block text-xs text-slate-500">{t.form.fileHint}</span>
     </label>
