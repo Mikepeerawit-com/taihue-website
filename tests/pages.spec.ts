@@ -60,6 +60,19 @@ for (const { lang, htmlLang } of languages) {
       await expect(email.first(), "the contact email").toBeVisible();
     });
 
+    test(`${address} keeps visitors in their language`, async ({ page, baseURL }) => {
+      await page.goto(address);
+      // Only the language menus may lead to another language; their links have hreflang.
+      const hrefs = await page.locator("a:not([hreflang])").evaluateAll((links) => links.map((a) => a.getAttribute("href") ?? ""));
+      const paths = hrefs
+        .map((href) => new URL(href, page.url()))
+        .filter((url) => url.origin === baseURL || url.origin === LIVE_SITE)
+        .map((url) => url.pathname);
+      expect(paths.length, "links to this site").toBeGreaterThan(0);
+      const elsewhere = paths.filter((path) => path !== `/${lang}` && !path.startsWith(`/${lang}/`));
+      expect(elsewhere, "links that leave the visitor's language").toEqual([]);
+    });
+
     test(`${address} gives search engines the right addresses`, async ({ page }) => {
       await page.goto(address);
       const canonical = await page.locator("link[rel=canonical]").evaluateAll((links) => links.map((l) => l.getAttribute("href")));
