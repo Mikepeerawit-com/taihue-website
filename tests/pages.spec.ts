@@ -129,6 +129,17 @@ for (const { lang, htmlLang } of languages) {
           await expect(part, `animated part ${i + 1}`).toHaveCSS("opacity", "1");
         }
       });
+
+      test(`${address} prints every part without scrolling first`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: "no-preference" }); // the other tests run with animations off
+        await page.goto(address);
+        await page.emulateMedia({ media: "print" });
+        const parts = page.locator(".reveal");
+        expect(await parts.count(), "parts that fade in on scroll").toBeGreaterThan(0);
+        for (const [i, part] of (await parts.all()).entries()) {
+          await expect.soft(part, `printed part ${i + 1}`).toHaveCSS("opacity", "1", { timeout: 1_000 });
+        }
+      });
     }
   }
 
