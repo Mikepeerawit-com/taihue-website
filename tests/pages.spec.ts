@@ -17,7 +17,7 @@ async function expectTargetExists(page: Page, request: APIRequestContext, url: U
 for (const { lang, htmlLang } of languages) {
   const t = getDictionary(lang);
 
-  for (const { path, public: isPublic, title, heading } of pages) {
+  for (const { path, public: isPublic, title, heading, description } of pages) {
     const address = `/${lang}${path}`;
 
     test(`${address} opens with its title, heading and images`, async ({ page }) => {
@@ -99,12 +99,15 @@ for (const { lang, htmlLang } of languages) {
     });
 
     if (isPublic) {
-      test(`${address} shows its title, text and picture when shared`, async ({ page, request }) => {
+      test(`${address} shows its own description in search, and its title, text and picture when shared`, async ({ page, request }) => {
         await page.goto(address);
         const content = (tag: string) => page.locator(`meta[${tag}]`).evaluateAll((tags) => tags.map((m) => m.getAttribute("content") ?? ""));
 
         expect(await content('property="og:title"'), "the shared title").toEqual([await page.title()]);
-        expect(await content('property="og:description"'), "the shared text").toEqual([expect.stringMatching(/\S/)]);
+        const text = description?.(t) ?? "";
+        expect(text, "this page's description in tests/fixtures.ts").toMatch(/\S/);
+        expect(await content('name="description"'), "the text for search engines").toEqual([text]);
+        expect(await content('property="og:description"'), "the shared text").toEqual([text]);
         expect(await content('property="og:url"'), "the shared address").toEqual([`${LIVE_SITE}${address}`]);
 
         const picture = `${LIVE_SITE}/og.png`;
