@@ -43,7 +43,10 @@ test("robots.txt blocks nothing and points at the sitemap", async ({ request }) 
 test("sitemap.xml lists every public page in every language", async ({ request }) => {
   const response = await request.get("/sitemap.xml");
   expect(response.status()).toBe(200);
-  const listed = [...(await response.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+  const xml = await response.text();
+  const listed = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
   const expected = languages.flatMap(({ lang }) => pages.filter((p) => p.public).map((p) => `${LIVE_SITE}/${lang}${p.path}`));
   expect(listed.sort()).toEqual(expected.sort());
+  // The build time is not when a page changed, and no date is better than a wrong one.
+  expect(xml, "change dates").not.toContain("<lastmod>");
 });

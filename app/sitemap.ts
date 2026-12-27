@@ -14,7 +14,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     const languages = Object.fromEntries(locales.map((l) => [l === "zh" ? "zh-Hans" : l, `${siteUrl}/${l}${path}`]));
     return locales.map((l) => ({
       url: `${siteUrl}/${l}${path}`,
-      lastModified: new Date(),
       changeFrequency: "monthly" as const,
       priority: l === "en" ? priority : priority - 0.1,
       alternates: { languages },
