@@ -242,6 +242,25 @@ for (const { lang, htmlLang } of languages) {
     });
   }
 
+  for (const { path } of pages) {
+    test(`/${lang}${path} footer menu has the right links`, async ({ page }) => {
+      await page.goto(`/${lang}${path}`);
+      const menu = page.getByRole("contentinfo").getByRole("navigation", { name: t.ui.explore, exact: true });
+      const links = [
+        [t.nav.home, `/${lang}`],
+        [t.nav.services, `/${lang}#services`],
+        [t.nav.quote, `/${lang}/quote`],
+        [t.nav.suppliers, `/${lang}/suppliers`],
+        // The thanks page has no contact section, so its link leads to the one on the home page.
+        [t.nav.contact, `/${lang}${path === "/thanks" ? "" : path}#contact`],
+      ];
+      await expect(menu.getByRole("link")).toHaveCount(links.length);
+      for (const [label, href] of links) {
+        await expect(menu.getByRole("link", { name: label, exact: true }), `the footer menu link "${label}"`).toHaveAttribute("href", href);
+      }
+    });
+  }
+
   for (const width of [320, 344]) {
     test(`/${lang} language menu stays on one line on a ${width}px wide phone`, async ({ page }) => {
       await page.setViewportSize({ width, height: 700 });
