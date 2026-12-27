@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Header, { Footer } from "@/components/Header";
-import { ARROW, ContactSection, Icon, Photo, PlainList, SectionHead, Steps, TextList } from "@/components/ui";
+import { ARROW, ContactSection, Icon, keepWords, Photo, PlainList, SectionHead, Steps, TextList } from "@/components/ui";
 import { contactEmail, getDictionary, isLocale, siteUrl } from "@/lib/i18n";
 
 export default async function Page({ params }: { params: Promise<{ lang: string }> }) {
@@ -41,10 +41,10 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
           <div className="mx-auto flex min-h-[min(calc(92svh-4rem),46rem)] max-w-6xl flex-col justify-center px-4 pt-20 pb-16 sm:px-6 sm:pt-28 sm:pb-20">
             <p className="fade-up text-sm font-semibold tracking-wider text-brand-200 uppercase">{t.hero.eyebrow}</p>
             <h1 className="fade-up mt-6 max-w-4xl text-4xl leading-tight font-bold tracking-tight text-balance sm:text-5xl sm:leading-tight" style={{ "--d": "80ms" } as React.CSSProperties}>
-              {t.hero.title}
+              {keepWords(t.hero.title)}
             </h1>
             <p className="fade-up mt-6 max-w-2xl text-lg text-slate-200 sm:text-xl" style={{ "--d": "160ms" } as React.CSSProperties}>
-              {t.hero.lead}
+              {keepWords(t.hero.lead)}
             </p>
             <div className="fade-up mt-9 flex flex-col gap-3 sm:flex-row" style={{ "--d": "240ms" } as React.CSSProperties}>
               <a
