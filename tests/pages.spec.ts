@@ -59,6 +59,31 @@ for (const { lang, htmlLang } of languages) {
       const email = page.locator(`a[href="mailto:${CONTACT_EMAIL}"]`).filter({ visible: true, hasText: CONTACT_EMAIL });
       await expect(email.first(), "the contact email").toBeVisible();
     });
+
+    test(`${address} gives search engines the right addresses`, async ({ page }) => {
+      await page.goto(address);
+      const canonical = await page.locator("link[rel=canonical]").evaluateAll((links) => links.map((l) => l.getAttribute("href")));
+      expect(canonical, "the page's own address").toEqual([`${LIVE_SITE}/${lang}${path}`]);
+
+      const robots = await page
+        .locator("meta[name=robots], meta[name=googlebot]")
+        .evaluateAll((tags) => tags.map((m) => m.getAttribute("content") ?? "").join(", "));
+      if (!isPublic) {
+        expect(robots, "the 'do not list' mark").toMatch(/\bnoindex\b/i);
+        return;
+      }
+      expect(robots, "the 'do not list' mark").not.toMatch(/\b(noindex|none)\b/i); // "none" also means noindex
+
+      const alternates = await page
+        .locator("link[rel=alternate][hreflang]")
+        .evaluateAll((links) => links.map((l) => `${l.getAttribute("hreflang")} ${l.getAttribute("href")}`));
+      expect(alternates.sort(), "links to the other languages").toEqual([
+        `en ${LIVE_SITE}/en${path}`,
+        `th ${LIVE_SITE}/th${path}`,
+        `x-default ${LIVE_SITE}/en${path}`,
+        `zh-Hans ${LIVE_SITE}/zh${path}`,
+      ]);
+    });
   }
 
   test(`/${lang} pages show the current year in the footer, not the year of the build`, async ({ page }) => {
