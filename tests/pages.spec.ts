@@ -127,6 +127,24 @@ for (const { lang, htmlLang } of languages) {
     }
   });
 
+  test(`/${lang} main buttons open the right form`, async ({ page }) => {
+    await page.goto(`/${lang}`);
+    const main = page.getByRole("main");
+    const footer = page.getByRole("contentinfo");
+    const named = (area: typeof main, name: string) => area.getByRole("link", { name, exact: true });
+
+    // The top button and the one further down may share a label, so check them together.
+    const quoteButtons = named(main, t.hero.primary).or(named(main, t.choose.button));
+    await expect(quoteButtons).toHaveCount(2);
+    for (const button of await quoteButtons.all()) await expect(button).toHaveAttribute("href", `/${lang}/quote`);
+    await expect(named(main, t.choose.supplierLink)).toHaveAttribute("href", `/${lang}/suppliers`);
+
+    // The footer menu can use the same labels, so look only at the buttons outside it.
+    const footerButtons = footer.locator("a:not(nav a)");
+    await expect(footerButtons.and(named(footer, t.hero.primary))).toHaveAttribute("href", `/${lang}/quote`);
+    await expect(footerButtons.and(named(footer, t.hero.secondary))).toHaveAttribute("href", `/${lang}/suppliers`);
+  });
+
   for (const { path } of pages.filter((p) => p.public)) {
     test(`/${lang}${path} phone menu opens and its links work`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
