@@ -1,24 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_SC, Noto_Sans_Thai } from "next/font/google";
 import { notFound } from "next/navigation";
+import { fontVariables } from "@/lib/fonts";
 import { getDictionary, htmlLang, isLocale, locales, siteUrl } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/meta";
 import "../globals.css";
-
-const notoThai = Noto_Sans_Thai({
-  subsets: ["thai", "latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-thai",
-  display: "swap",
-});
-
-const notoSC = Noto_Sans_SC({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-sc",
-  display: "swap",
-  preload: false,
-});
 
 export const dynamicParams = false;
 
@@ -41,7 +26,7 @@ export default async function LangLayout({ children, params }: Props & { childre
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   return (
-    <html lang={htmlLang[lang]} className={`${notoThai.variable} ${notoSC.variable}`}>
+    <html lang={htmlLang[lang]} className={fontVariables}>
       <body className="bg-white antialiased">{children}</body>
     </html>
   );
