@@ -97,6 +97,24 @@ for (const { lang, htmlLang } of languages) {
         `zh-Hans ${LIVE_SITE}/zh${path}`,
       ]);
     });
+
+    if (isPublic) {
+      test(`${address} shows its title, text and picture when shared`, async ({ page, request }) => {
+        await page.goto(address);
+        const content = (tag: string) => page.locator(`meta[${tag}]`).evaluateAll((tags) => tags.map((m) => m.getAttribute("content") ?? ""));
+
+        expect(await content('property="og:title"'), "the shared title").toEqual([await page.title()]);
+        expect(await content('property="og:description"'), "the shared text").toEqual([expect.stringMatching(/\S/)]);
+        expect(await content('property="og:url"'), "the shared address").toEqual([`${LIVE_SITE}${address}`]);
+
+        const picture = `${LIVE_SITE}/og.png`;
+        expect(await content('property="og:image"'), "the shared picture").toEqual([picture]);
+        expect(await content('name="twitter:image"'), "the shared picture on X").toEqual([picture]);
+        const response = await request.get(new URL(picture).pathname);
+        expect(response.status(), "the picture opens").toBe(200);
+        expect(response.headers()["content-type"], "the picture's type").toBe("image/png");
+      });
+    }
   }
 
   test(`/${lang} pages show the current year in the footer, not the year of the build`, async ({ page }) => {
