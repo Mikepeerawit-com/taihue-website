@@ -175,6 +175,27 @@ for (const { lang, htmlLang } of languages) {
     await expect(footerButtons.and(named(footer, t.hero.secondary))).toHaveAttribute("href", `/${lang}/suppliers`);
   });
 
+  for (const path of ["", "/quote"]) {
+    test(`/${lang}${path} computer menu has the right links and marks the page that is open`, async ({ page }) => {
+      await page.goto(`/${lang}${path}`);
+      const banner = page.getByRole("banner");
+      // Finding links by role skips hidden ones, such as the quote button for tablets.
+      for (const [label, href] of [
+        [t.nav.home, `/${lang}`],
+        [t.nav.services, `/${lang}#services`],
+        [t.nav.quote, `/${lang}/quote`],
+        [t.nav.contact, `/${lang}${path}#contact`],
+      ]) {
+        await expect(banner.getByRole("link", { name: label, exact: true }), `the menu link "${label}"`).toHaveAttribute("href", href);
+      }
+
+      // The language menu marks its own link; its links have hreflang.
+      const current = banner.locator('a[aria-current="page"]:not([hreflang])').filter({ visible: true });
+      await expect(current).toHaveCount(1);
+      await expect(current).toHaveText(path ? t.nav.quote : t.nav.home);
+    });
+  }
+
   test(`/${lang}/quote phone menu closes with Escape`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(`/${lang}/quote`);
