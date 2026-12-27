@@ -59,6 +59,16 @@ for (const { lang } of languages) {
   for (const form of forms) {
     const address = `/${lang}${form.path}`;
 
+    test(`${address} form keeps the spam trap away from people`, async ({ page }) => {
+      await page.goto(address);
+      // The form service drops any message with this field filled in, so no visitor or autofill may reach it.
+      const trap = page.locator("form [name=_honey]");
+      await expect(trap).toHaveCount(1);
+      await expect(trap, "the spam trap must not be visible").toBeHidden();
+      await expect(trap, "Tab must skip the spam trap").toHaveAttribute("tabindex", "-1");
+      await expect(trap, "autofill must skip the spam trap").toHaveAttribute("autocomplete", "off");
+    });
+
     test(`${address} form needs every required field`, async ({ page, baseURL, sent }) => {
       const submit = await openFilledForm(page, baseURL!, lang, form);
       for (const { name, value } of form.required) {
