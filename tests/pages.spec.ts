@@ -62,10 +62,13 @@ for (const { lang, htmlLang } of languages) {
   }
 
   test(`/${lang} pages show the current year in the footer, not the year of the build`, async ({ page }) => {
-    await page.clock.setFixedTime(new Date("2027-06-01T12:00:00Z"));
-    for (const { path } of pages) {
-      await page.goto(`/${lang}${path}`);
-      await expect(page.getByRole("contentinfo")).toContainText(`© 2027 ${t.companyName}`);
+    // Two years, so at least one is not the year of the build, whenever that was.
+    for (const year of [2027, 2028]) {
+      await page.clock.setFixedTime(new Date(`${year}-06-01T12:00:00Z`));
+      for (const { path } of pages) {
+        await page.goto(`/${lang}${path}`);
+        await expect(page.getByRole("contentinfo")).toContainText(`© ${year} ${t.companyName}`);
+      }
     }
   });
 
