@@ -178,6 +178,20 @@ for (const { lang, htmlLang } of languages) {
     await expect(footerButtons.and(named(footer, t.hero.secondary))).toHaveAttribute("href", `/${lang}/suppliers`);
   });
 
+  for (const [path, label] of [
+    ["/quote", t.quotePage.toForm],
+    ["/suppliers", t.supplierPage.toForm],
+  ]) {
+    test(`/${lang}${path} top button jumps to the form`, async ({ page }) => {
+      await page.goto(`/${lang}${path}`);
+      await page.getByRole("main").getByRole("link", { name: label, exact: true }).click();
+      await expect(page).toHaveURL(`/${lang}${path}#form`);
+      const section = page.locator("#form");
+      await expect(section).toBeInViewport();
+      await expect(section.locator("form")).toBeVisible();
+    });
+  }
+
   for (const path of ["", "/quote"]) {
     test(`/${lang}${path} computer menu has the right links and marks the page that is open`, async ({ page }) => {
       await page.goto(`/${lang}${path}`);
