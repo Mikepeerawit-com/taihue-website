@@ -35,6 +35,13 @@ const forms = [
 
 const attachment = { name: "test-list.pdf", mimeType: "application/pdf", buffer: Buffer.from("made-up test file") };
 
+// Written out here, so a missing translation is caught.
+const tooBig: Record<Locale, string> = {
+  en: "This file is over 5 MB. Please choose a smaller file.",
+  th: "ไฟล์นี้มีขนาดเกิน 5 MB กรุณาเลือกไฟล์ที่เล็กกว่านี้",
+  zh: "该文件超过 5 MB，请选择更小的文件。",
+};
+
 // What the form says it takes: Excel, PDF or image.
 const promisedFiles = [
   [".xls", "application/vnd.ms-excel"],
@@ -97,6 +104,22 @@ for (const { lang } of languages) {
       await expect(email, "a bad email should block sending").toBeFocused();
       expect(await email.evaluate((el: HTMLInputElement) => el.validity.typeMismatch)).toBe(true);
       expect(sent).toHaveLength(0);
+    });
+
+    test(`${address} form refuses a file over 5 MB`, async ({ page, baseURL, sent }) => {
+      const submit = await openFilledForm(page, baseURL!, lang, form);
+      const picker = page.locator("form [name=attachment]");
+      await picker.setInputFiles({ ...attachment, buffer: Buffer.alloc(6 * 1024 * 1024) });
+      await submit.click();
+      await expect(picker, "a file over 5 MB should block sending").toBeFocused();
+      expect(await picker.evaluate((el: HTMLInputElement) => el.validationMessage)).toBe(tooBig[lang]);
+      expect(sent).toHaveLength(0);
+
+      // A file of exactly 5 MB clears the warning, and the form sends.
+      await picker.setInputFiles({ ...attachment, buffer: Buffer.alloc(5 * 1024 * 1024) });
+      await submit.click();
+      await expect(page).toHaveURL(`/${lang}/thanks`);
+      expect(sent).toHaveLength(1);
     });
 
     test(`${address} form sends everything and ends on the thanks page`, async ({ page, baseURL, sent }) => {
