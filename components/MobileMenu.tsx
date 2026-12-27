@@ -1,13 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-/** Hamburger + dropdown panel for small screens. Closes when a link is tapped. */
+/** Hamburger + dropdown panel for small screens. Closes when a link is tapped or Escape is pressed. */
 export default function MobileMenu({ links, cta, ctaHref, label }: { links: string[][]; cta: string; ctaHref: string; label: string }) {
   const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
   return (
-    <div className="lg:hidden">
+    <div
+      className="lg:hidden"
+      onKeyDown={(e) => {
+        if (!open || e.key !== "Escape") return;
+        setOpen(false);
+        button.current?.focus();
+      }}
+    >
       <button
+        ref={button}
         type="button"
         aria-label={label}
         aria-expanded={open}
