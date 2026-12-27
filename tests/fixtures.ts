@@ -10,11 +10,32 @@ export const OUTSIDE_LINKS: string[] = [];
 
 type Text = ReturnType<typeof getDictionary>;
 
-/** Every page below /<lang>. A new page must be added here ("every built page is tested" fails until it is). */
-export const pages: { path: string; public: boolean; title: (t: Text) => string; heading: (t: Text) => string }[] = [
-  { path: "", public: true, title: (t) => t.meta.title, heading: (t) => t.hero.title },
-  { path: "/quote", public: true, title: (t) => t.quotePage.metaTitle, heading: (t) => t.quotePage.title },
-  { path: "/suppliers", public: true, title: (t) => t.supplierPage.metaTitle, heading: (t) => t.supplierPage.title },
+/**
+ * Every page below /<lang>. A new page must be added here ("every built page is tested" fails until it is).
+ * Public pages need a description: the text search engines and shared links can show.
+ */
+export const pages: {
+  path: string;
+  public: boolean;
+  title: (t: Text) => string;
+  heading: (t: Text) => string;
+  description?: (t: Text) => string;
+}[] = [
+  { path: "", public: true, title: (t) => t.meta.title, heading: (t) => t.hero.title, description: (t) => t.meta.description },
+  {
+    path: "/quote",
+    public: true,
+    title: (t) => t.quotePage.metaTitle,
+    heading: (t) => t.quotePage.title,
+    description: (t) => t.quotePage.metaDescription,
+  },
+  {
+    path: "/suppliers",
+    public: true,
+    title: (t) => t.supplierPage.metaTitle,
+    heading: (t) => t.supplierPage.title,
+    description: (t) => t.supplierPage.metaDescription,
+  },
   { path: "/thanks", public: false, title: (t) => t.thanks.title, heading: (t) => t.thanks.title },
 ];
 
