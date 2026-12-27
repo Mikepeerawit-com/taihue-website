@@ -80,7 +80,7 @@ export default function Header({ lang, t, path = "", minimal = false }: { lang: 
               {t.nav.quote}
             </a>
           )}
-          {!minimal && <MobileMenu links={links.filter(([href]) => href !== quoteHref)} cta={t.nav.quote} ctaHref={quoteHref} label={t.ui.menu} />}
+          {!minimal && <MobileMenu links={links.filter(([href]) => href !== quoteHref)} cta={t.nav.quote} ctaHref={quoteHref} current={current} label={t.ui.menu} />}
         </div>
       </div>
     </header>

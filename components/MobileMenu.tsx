@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 
 /** Hamburger + dropdown panel for small screens. Closes when a link is tapped or Escape is pressed. */
-export default function MobileMenu({ links, cta, ctaHref, label }: { links: string[][]; cta: string; ctaHref: string; label: string }) {
+export default function MobileMenu({ links, cta, ctaHref, current, label }: { links: string[][]; cta: string; ctaHref: string; current: string; label: string }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   return (
@@ -32,11 +32,11 @@ export default function MobileMenu({ links, cta, ctaHref, label }: { links: stri
         <div id="mobile-menu" className="fade-up absolute inset-x-0 top-full border-b border-slate-200 bg-white/95 shadow-lg backdrop-blur-md">
           <nav className="mx-auto flex max-w-6xl flex-col px-4 py-3 sm:px-6">
             {links.map(([href, text]) => (
-              <a key={href} href={href} onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-base font-medium text-slate-800 hover:bg-slate-50 hover:text-brand-700">
+              <a key={href} href={href} aria-current={href === current ? "page" : undefined} onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-base font-medium text-slate-800 hover:bg-slate-50 hover:text-brand-700">
                 {text}
               </a>
             ))}
-            <a href={ctaHref} onClick={() => setOpen(false)} className="mt-2 rounded-lg bg-brand-600 px-4 py-3 text-center font-semibold text-white hover:bg-brand-700">
+            <a href={ctaHref} aria-current={ctaHref === current ? "page" : undefined} onClick={() => setOpen(false)} className="mt-2 rounded-lg bg-brand-600 px-4 py-3 text-center font-semibold text-white hover:bg-brand-700">
               {cta}
             </a>
           </nav>
