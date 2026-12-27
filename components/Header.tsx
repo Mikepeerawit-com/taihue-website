@@ -17,8 +17,8 @@ export function LangSwitcher({ lang, label, suffix = "", dark = false }: { lang:
           aria-current={l === lang ? "page" : undefined}
           className={
             l === lang
-              ? "rounded-full bg-brand-600 px-2.5 py-1 font-semibold text-white"
-              : `rounded-full px-2.5 py-1 transition-colors ${dark ? "text-slate-300 hover:text-white" : "text-slate-600 hover:text-brand-700"}`
+              ? "rounded-full bg-brand-600 px-2.5 py-1 max-[360px]:px-1.5 font-semibold whitespace-nowrap text-white"
+              : `rounded-full px-2.5 py-1 max-[360px]:px-1.5 whitespace-nowrap transition-colors ${dark ? "text-slate-300 hover:text-white" : "text-slate-600 hover:text-brand-700"}`
           }
         >
           {localeLabel[l]}
