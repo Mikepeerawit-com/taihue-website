@@ -72,6 +72,17 @@ test("sitemap.xml lists every public page in every language", async ({ request }
   const listed = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
   const expected = languages.flatMap(({ lang }) => pages.filter((p) => p.public).map((p) => `${LIVE_SITE}/${lang}${p.path}`));
   expect(listed.sort()).toEqual(expected.sort());
+  // Each address links the same page in all three languages, so search engines keep them together.
+  for (const block of xml.split("<url>").slice(1)) {
+    const address = block.match(/<loc>(.*?)<\/loc>/)![1];
+    const path = address.slice(`${LIVE_SITE}/en`.length); // every language code in an address has two letters
+    const links = [...block.matchAll(/<xhtml:link rel="alternate" hreflang="(.*?)" href="(.*?)"/g)].map((m) => [m[1], m[2]]);
+    expect(links.sort(), `translations of ${address}`).toEqual([
+      ["en", `${LIVE_SITE}/en${path}`],
+      ["th", `${LIVE_SITE}/th${path}`],
+      ["zh-Hans", `${LIVE_SITE}/zh${path}`],
+    ]);
+  }
   // The build time is not when a page changed, and no date is better than a wrong one.
   expect(xml, "change dates").not.toContain("<lastmod>");
 });
