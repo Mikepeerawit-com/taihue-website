@@ -224,6 +224,18 @@ for (const { lang, htmlLang } of languages) {
     });
   }
 
+  for (const width of [320, 344]) {
+    test(`/${lang} language menu stays on one line on a ${width}px wide phone`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto(`/${lang}`);
+      const links = page.getByRole("banner").locator("a[hreflang]");
+      await expect(links).toHaveCount(3);
+      const heights = await links.evaluateAll((all) => all.map((a) => a.getBoundingClientRect().height));
+      expect(heights, "heights of the three language links").toEqual(heights.map(() => heights[0]));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), "page width").toBeLessThanOrEqual(width);
+    });
+  }
+
   test(`/${lang}/quote phone menu closes with Escape`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(`/${lang}/quote`);
