@@ -266,6 +266,28 @@ for (const { lang, htmlLang } of languages) {
     });
   }
 
+  test(`/${lang}/thanks shows the confirmation text, email link and links back home`, async ({ page }) => {
+    await page.goto(`/${lang}/thanks`);
+    const main = page.getByRole("main");
+
+    expect(t.thanks.body, "the confirmation text").toMatch(/\S/);
+    const body = main.getByText(t.thanks.body);
+    await expect(body, "the confirmation text").toBeVisible();
+    await expect(body, "the confirmation text").toContainText(t.thanks.body);
+
+    const email = main.locator(`a[href="mailto:${CONTACT_EMAIL}"]`);
+    await expect(email, "the urgent contact email in main").toBeVisible();
+    await expect(email, "the urgent contact email in main").toHaveText(CONTACT_EMAIL);
+
+    expect(t.thanks.back, "the back to home link label").toMatch(/\S/);
+    const back = main.getByRole("link", { name: t.thanks.back, exact: true });
+    await expect(back, "the back to home link").toBeVisible();
+    await expect(back, "the back to home link").toHaveAttribute("href", `/${lang}`);
+    await back.click();
+    await expect(page).toHaveURL(`/${lang}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.hero.title);
+  });
+
   for (const path of ["", "/quote"]) {
     test(`/${lang}${path} computer menu has the right links and marks the page that is open`, async ({ page }) => {
       await page.goto(`/${lang}${path}`);
