@@ -351,6 +351,67 @@ for (const { lang, htmlLang } of languages) {
     });
   }
 
+  for (const [width, height] of [
+    [640, 900],
+    [768, 1024],
+  ] as const) {
+    test(`/${lang} tablet header shows the quote button on one row and opens the quote page at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(`/${lang}`);
+      await page.evaluate(() => document.fonts.ready);
+
+      const banner = page.getByRole("banner");
+      const menuButton = banner.getByRole("button", { name: t.ui.menu, exact: true });
+      await expect(menuButton, "the menu button at tablet width").toBeVisible();
+      await expect(banner.getByRole("link", { name: t.nav.services, exact: true }), "the desktop menu is hidden on tablets").toHaveCount(0);
+
+      const quoteButton = banner.getByRole("link", { name: t.nav.quote, exact: true });
+      await expect(quoteButton, "the tablet quote button").toHaveCount(1);
+      await expect(quoteButton, "the tablet quote button").toBeVisible();
+      await expect(quoteButton, "the tablet quote button address").toHaveAttribute("href", `/${lang}/quote`);
+
+      const bannerBox = await banner.boundingBox();
+      const logoBox = await banner.getByRole("link", { name: "Taihue", exact: true }).boundingBox();
+      const langBox = await banner.getByRole("navigation", { name: t.ui.language, exact: true }).boundingBox();
+      const quoteBox = await quoteButton.boundingBox();
+      const menuBox = await menuButton.boundingBox();
+      expect(bannerBox && logoBox && langBox && quoteBox && menuBox, "visible header parts").toBeTruthy();
+
+      for (const [name, box] of [
+        ["logo", logoBox!],
+        ["language menu", langBox!],
+        ["tablet quote button", quoteBox!],
+        ["menu button", menuBox!],
+      ] as const) {
+        expect(box.x, `${name} left edge`).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width, `${name} right edge`).toBeLessThanOrEqual(width);
+        expect(box.y, `${name} top edge`).toBeGreaterThanOrEqual(bannerBox!.y);
+        expect(box.y + box.height, `${name} bottom edge`).toBeLessThanOrEqual(bannerBox!.y + bannerBox!.height);
+      }
+      expect(logoBox!.x + logoBox!.width, "logo sits left of language menu").toBeLessThanOrEqual(langBox!.x);
+      expect(langBox!.x + langBox!.width, "language menu sits left of quote button").toBeLessThanOrEqual(quoteBox!.x);
+      expect(quoteBox!.x + quoteBox!.width, "quote button sits left of menu button").toBeLessThanOrEqual(menuBox!.x);
+
+      const quoteLines = await quoteButton.evaluate((el) => {
+        const style = getComputedStyle(el);
+        const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5;
+        const contentHeight =
+          el.getBoundingClientRect().height -
+          parseFloat(style.paddingTop) -
+          parseFloat(style.paddingBottom) -
+          parseFloat(style.borderTopWidth) -
+          parseFloat(style.borderBottomWidth);
+        return contentHeight / lineHeight;
+      });
+      expect(quoteLines, "tablet quote button stays on one line").toBeLessThan(1.5);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), "page width").toBeLessThanOrEqual(width);
+
+      await quoteButton.click();
+      await expect(page).toHaveURL(`/${lang}/quote`);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.quotePage.title);
+    });
+  }
+
   for (const width of [320, 344]) {
     test(`/${lang} language menu stays on one line on a ${width}px wide phone`, async ({ page }) => {
       await page.setViewportSize({ width, height: 700 });
