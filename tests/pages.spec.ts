@@ -56,8 +56,9 @@ for (const { lang, htmlLang } of languages) {
         if (url.origin === baseURL || url.origin === LIVE_SITE) await expectTargetExists(page, request, url);
         else expect.soft([`mailto:${CONTACT_EMAIL}`, ...OUTSIDE_LINKS], "allowed outside links").toContain(href);
       }
-      const email = page.locator(`a[href="mailto:${CONTACT_EMAIL}"]`).filter({ visible: true, hasText: CONTACT_EMAIL });
-      await expect(email.first(), "the contact email").toBeVisible();
+      const footerEmail = page.getByRole("contentinfo").locator(`a[href="mailto:${CONTACT_EMAIL}"]`);
+      await expect(footerEmail, "the contact email in the footer").toBeVisible();
+      await expect(footerEmail, "the contact email in the footer").toHaveText(CONTACT_EMAIL);
     });
 
     test(`${address} keeps visitors in their language`, async ({ page, baseURL }) => {
@@ -107,6 +108,22 @@ for (const { lang, htmlLang } of languages) {
     });
 
     if (isPublic) {
+      test(`${address} shows the contact section and footer email`, async ({ page }) => {
+        await page.goto(address);
+        const contact = page.locator("#contact");
+        expect(t.contact.title, "the contact heading").toMatch(/\S/);
+        await expect(contact.getByRole("heading", { name: t.contact.title, exact: true }), "the contact heading").toBeVisible();
+        expect(t.contact.lead, "the contact lead").toMatch(/\S/);
+        await expect(contact.getByText(t.contact.lead, { exact: true }), "the contact lead").toBeVisible();
+        const contactEmail = contact.locator(`a[href="mailto:${CONTACT_EMAIL}"]`);
+        await expect(contactEmail, "the contact email in #contact").toBeVisible();
+        await expect(contactEmail, "the contact email in #contact").toHaveText(CONTACT_EMAIL);
+
+        const footerEmail = page.getByRole("contentinfo").locator(`a[href="mailto:${CONTACT_EMAIL}"]`);
+        await expect(footerEmail, "the contact email in the footer").toBeVisible();
+        await expect(footerEmail, "the contact email in the footer").toHaveText(CONTACT_EMAIL);
+      });
+
       test(`${address} shows its own description in search, and its title, text and picture when shared`, async ({ page, request }) => {
         await page.goto(address);
         const content = (tag: string) => page.locator(`meta[${tag}]`).evaluateAll((tags) => tags.map((m) => m.getAttribute("content") ?? ""));
