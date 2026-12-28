@@ -1,11 +1,26 @@
+import { Fragment } from "react";
 import { contactEmail, type Dictionary } from "@/lib/i18n";
+
+/** Browsers do not know this borrowed Thai word (supplier) and would cut it in two at the end of a line. */
+const UNBROKEN_WORD = "ซัพพลายเออร์";
+
+/** Keeps the word above on one line. The text itself stays the same; texts without the word pass through untouched. */
+export function keepWords(text: string): React.ReactNode {
+  if (!text.includes(UNBROKEN_WORD)) return text;
+  return text.split(UNBROKEN_WORD).map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 && <span className="whitespace-nowrap">{UNBROKEN_WORD}</span>}
+      {part}
+    </Fragment>
+  ));
+}
 
 export function SectionHead({ title, lead, center = true, dark = false }: { title: string; lead?: string; center?: boolean; dark?: boolean }) {
   return (
     <div className={center ? "mx-auto max-w-2xl text-center" : "max-w-xl"}>
       <span className={`block h-1 w-12 rounded-full bg-brand-600 ${center ? "mx-auto" : ""}`} aria-hidden="true" />
-      <h2 className={`mt-5 text-3xl leading-snug font-bold tracking-tight sm:text-4xl sm:leading-snug ${dark ? "text-white" : "text-slate-900"}`}>{title}</h2>
-      {lead && <p className={`mt-4 text-lg ${dark ? "text-slate-300" : "text-slate-600"}`}>{lead}</p>}
+      <h2 className={`mt-5 text-3xl leading-snug font-bold tracking-tight sm:text-4xl sm:leading-snug ${dark ? "text-white" : "text-slate-900"}`}>{keepWords(title)}</h2>
+      {lead && <p className={`mt-4 text-lg ${dark ? "text-slate-300" : "text-slate-600"}`}>{keepWords(lead)}</p>}
     </div>
   );
 }
@@ -64,7 +79,7 @@ export function ContactSection({ t }: { t: Dictionary }) {
     <section id="contact" className="relative isolate overflow-hidden bg-brand-700 py-20 text-center text-white sm:py-28">
       <div className="reveal mx-auto max-w-2xl px-4 sm:px-6">
         <h2 className="text-3xl leading-snug font-bold tracking-tight sm:text-4xl">{t.contact.title}</h2>
-        <p className="mt-4 text-lg text-white/90">{t.contact.lead}</p>
+        <p className="mt-4 text-lg text-white/90">{keepWords(t.contact.lead)}</p>
         <p className="mt-10 text-sm font-semibold tracking-widest text-white/75 uppercase">{t.contact.emailLabel}</p>
         <a
           href={`mailto:${contactEmail}`}
@@ -87,10 +102,10 @@ export function PageHero({ eyebrow, title, lead, cta, href, src, alt }: { eyebro
       <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
         <p className="fade-up text-sm font-semibold tracking-wider text-brand-200 uppercase">{eyebrow}</p>
         <h1 className="fade-up mt-6 max-w-3xl text-4xl leading-tight font-bold tracking-tight text-balance sm:text-5xl sm:leading-tight" style={{ "--d": "80ms" } as React.CSSProperties}>
-          {title}
+          {keepWords(title)}
         </h1>
         <p className="fade-up mt-6 max-w-2xl text-lg text-slate-200 sm:text-xl" style={{ "--d": "160ms" } as React.CSSProperties}>
-          {lead}
+          {keepWords(lead)}
         </p>
         <a
           href={href}
