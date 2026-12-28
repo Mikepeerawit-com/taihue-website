@@ -101,10 +101,10 @@ export function Footer({ lang, t, path = "" }: { lang: Locale; t: Dictionary; pa
         </div>
         <nav className="md:col-span-3" aria-label={t.ui.explore}>
           <p className={head}>{t.ui.explore}</p>
-          <ul className="mt-4 space-y-2.5 text-sm">
+          <ul className="mt-4 space-y-0 text-sm">
             {links.map(([href, label]) => (
               <li key={href}>
-                <a href={href} className="transition-colors hover:text-white">
+                <a href={href} className="inline-flex min-h-11 min-w-11 items-center transition-colors hover:text-white">
                   {label}
                 </a>
               </li>
@@ -113,7 +113,7 @@ export function Footer({ lang, t, path = "" }: { lang: Locale; t: Dictionary; pa
         </nav>
         <div className="md:col-span-4">
           <p className={head}>{t.nav.contact}</p>
-          <a href={`mailto:${contactEmail}`} className="mt-4 inline-block font-medium text-white underline-offset-4 hover:underline">
+          <a href={`mailto:${contactEmail}`} className="mt-4 inline-flex min-h-11 items-center font-medium text-white underline-offset-4 hover:underline">
             {contactEmail}
           </a>
           <div className="mt-5 flex flex-col gap-2.5 sm:flex-row md:flex-col lg:flex-row">

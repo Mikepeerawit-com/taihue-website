@@ -349,6 +349,32 @@ for (const { lang, htmlLang } of languages) {
         await expect(menu.getByRole("link", { name: label, exact: true }), `the footer menu link "${label}"`).toHaveAttribute("href", href);
       }
     });
+
+    test(`/${lang}${path} footer links are easy to tap on phones`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto(`/${lang}${path}`);
+      await page.evaluate(() => document.fonts.ready);
+
+      const footer = page.getByRole("contentinfo");
+      const navLinks = footer.getByRole("navigation", { name: t.ui.explore, exact: true }).getByRole("link");
+      const emailLink = footer.locator(`a[href="mailto:${CONTACT_EMAIL}"]`);
+
+      for (const width of [320, 360, 390, 430]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect(navLinks, `footer menu links at ${width}px`).toHaveCount(5);
+        await expect(emailLink, `footer email link at ${width}px`).toHaveCount(1);
+
+        for (const link of [...(await navLinks.all()), emailLink]) {
+          const label = ((await link.textContent()) ?? "").trim();
+          const box = await link.boundingBox();
+          expect(box, `footer link "${label}" box at ${width}px`).not.toBeNull();
+          expect(box!.width, `footer link "${label}" width at ${width}px`).toBeGreaterThanOrEqual(44);
+          expect(box!.height, `footer link "${label}" height at ${width}px`).toBeGreaterThanOrEqual(44);
+          expect(box!.x, `footer link "${label}" left edge at ${width}px`).toBeGreaterThanOrEqual(0);
+          expect(box!.x + box!.width, `footer link "${label}" right edge at ${width}px`).toBeLessThanOrEqual(width);
+        }
+      }
+    });
   }
 
   for (const [width, height] of [
