@@ -1359,39 +1359,54 @@ for (const { path } of pages) {
 }
 
 for (const path of ["", "/quote", "/suppliers"]) {
-  for (const width of [320, 390]) {
+  for (const width of [320, 360, 390, 430]) {
     test(`/th${path} keeps the Thai word for supplier on one line on a ${width}px wide phone`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.goto(`/th${path}`);
       await page.evaluate(() => document.fonts.ready);
-      const found = await page.locator("h1, h2, h1 + p, h2 + p, #contact, form button[type=submit]").evaluateAll((parts) => {
+      const found = await page.evaluate(() => {
         const word = "ซัพพลายเออร์";
-        return parts.flatMap((part) => {
-          // The word may sit in its own element, so look through the joined text of the whole part.
-          const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
-          const letters: { node: Node; offset: number }[] = [];
-          let text = "";
-          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-            const data = node.textContent ?? "";
-            for (let offset = 0; offset < data.length; offset++) letters.push({ node, offset });
-            text += data;
+        // The word may sit in its own inline element, so look through the joined visible text of each block.
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        const letters: ({ node: Node; offset: number } | null)[] = [];
+        let text = "";
+        let lastBlock: Element | null = null;
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const parent = node.parentElement;
+          if (!parent || parent.closest("script, style, noscript, template")) continue;
+          const style = getComputedStyle(parent);
+          if (style.visibility === "hidden" || style.visibility === "collapse") continue;
+          const data = node.textContent ?? "";
+          if (!data) continue;
+          const nodeRange = document.createRange();
+          nodeRange.selectNodeContents(node);
+          if ([...nodeRange.getClientRects()].every((rect) => rect.width === 0 || rect.height === 0)) continue;
+          let block: Element | null = parent;
+          while (block && getComputedStyle(block).display === "inline") block = block.parentElement;
+          if (lastBlock && block !== lastBlock) {
+            letters.push(null);
+            text += "\n";
           }
-          const uses: { text: string; lines: number; inSubmitButton: boolean }[] = [];
-          for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + word.length)) {
-            const first = letters[at];
-            const last = letters[at + word.length - 1];
-            const range = document.createRange();
-            range.setStart(first.node, first.offset);
-            range.setEnd(last.node, last.offset + 1);
-            const tops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
-            uses.push({
-              text: text.slice(Math.max(0, at - 20), at + word.length),
-              lines: tops.size,
-              inSubmitButton: part.matches("form button[type=submit]"),
-            });
-          }
-          return uses;
-        });
+          lastBlock = block;
+          for (let offset = 0; offset < data.length; offset++) letters.push({ node, offset });
+          text += data;
+        }
+        const uses: { text: string; lines: number; inSubmitButton: boolean }[] = [];
+        for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + word.length)) {
+          const first = letters[at]!;
+          const last = letters[at + word.length - 1]!;
+          const range = document.createRange();
+          range.setStart(first.node, first.offset);
+          range.setEnd(last.node, last.offset + 1);
+          const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
+          const tops = new Set(rects.map((rect) => Math.round(rect.top)));
+          uses.push({
+            text: text.slice(Math.max(0, at - 20), at + word.length),
+            lines: tops.size,
+            inSubmitButton: Boolean(first.node.parentElement?.closest("form button[type=submit]")),
+          });
+        }
+        return uses;
       });
       expect(found.length, "uses of the word").toBeGreaterThan(0);
       if (path === "/suppliers") {

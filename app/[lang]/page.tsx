@@ -102,12 +102,12 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
               <Icon d={ARROW} className="h-5 w-5 transition-transform group-hover:translate-x-1" />
             </a>
             <p className="mt-3 flex flex-wrap items-center gap-x-1.5 text-sm text-slate-600">
-              {t.choose.supplierPrompt}{" "}
+              <span>{keepWords(t.choose.supplierPrompt)}</span>{" "}
               <a
                 href={`/${lang}/suppliers`}
                 className="inline-flex min-h-11 items-center font-medium text-slate-900 underline underline-offset-4 hover:text-brand-700"
               >
-                {t.choose.supplierLink}
+                <span>{keepWords(t.choose.supplierLink)}</span>
               </a>
             </p>
           </div>
