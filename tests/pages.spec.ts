@@ -488,6 +488,42 @@ for (const { lang, htmlLang } of languages) {
   }
 
   for (const { path } of pages.filter((p) => p.public)) {
+    test(`/${lang}${path} phone menu button is easy to tap and fits inside the header`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto(`/${lang}${path}`);
+      await page.evaluate(() => document.fonts.ready);
+
+      const banner = page.getByRole("banner");
+      const headerRow = banner.locator(":scope > div");
+      const button = banner.getByRole("button", { name: t.ui.menu, exact: true });
+
+      for (const width of [320, 360, 390, 430]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect(button, `phone menu button at ${width}px`).toBeVisible();
+
+        const box = await button.boundingBox();
+        const contentArea = await headerRow.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          const style = getComputedStyle(el);
+          return {
+            left: rect.left + parseFloat(style.paddingLeft),
+            right: rect.right - parseFloat(style.paddingRight),
+            top: rect.top + parseFloat(style.paddingTop),
+            bottom: rect.bottom - parseFloat(style.paddingBottom),
+          };
+        });
+
+        expect(box, `phone menu button box at ${width}px`).not.toBeNull();
+        expect(box!.width, `phone menu button width at ${width}px`).toBeGreaterThanOrEqual(44);
+        expect(box!.height, `phone menu button height at ${width}px`).toBeGreaterThanOrEqual(44);
+        expect(box!.x, `phone menu button left edge at ${width}px`).toBeGreaterThanOrEqual(contentArea.left);
+        expect(box!.x + box!.width, `phone menu button right edge at ${width}px`).toBeLessThanOrEqual(contentArea.right + 0.5);
+        expect(box!.y, `phone menu button top edge at ${width}px`).toBeGreaterThanOrEqual(contentArea.top);
+        expect(box!.y + box!.height, `phone menu button bottom edge at ${width}px`).toBeLessThanOrEqual(contentArea.bottom);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), `page width at ${width}px`).toBeLessThanOrEqual(width);
+      }
+    });
+
     test(`/${lang}${path} phone menu opens and its links work`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       const button = page.getByRole("button", { name: t.ui.menu, exact: true });
