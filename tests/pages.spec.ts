@@ -234,6 +234,29 @@ for (const { lang, htmlLang } of languages) {
     }
   });
 
+  test(`/${lang}/suppliers shows how we work with suppliers and what we need`, async ({ page }) => {
+    await page.goto(`/${lang}/suppliers`);
+    const p = t.supplierPage;
+    for (const [name, heading, items] of [
+      ["why", p.whyTitle, p.why],
+      ["needs", p.needTitle, p.needs],
+    ] as const) {
+      expect(heading, `heading for ${name}`).toMatch(/\S/);
+      expect(items.length, `texts for ${name}`).toBeGreaterThan(0);
+      const section = page
+        .getByRole("main")
+        .locator("section", { has: page.getByRole("heading", { level: 2, name: heading, exact: true }) });
+      await expect(section, `${name} section`).toHaveCount(1);
+      await expect(section.getByRole("heading", { level: 2, name: heading, exact: true }), `${name} heading`).toBeVisible();
+      const titles = section.locator("dt, h3");
+      const descriptions = section.locator("dd, h3 + p");
+      // A list of texts must match in number and order, so a missing or repeated item fails.
+      await expect(titles, `titles in ${name}`).toHaveText(items.map((item) => item.title));
+      await expect(descriptions, `descriptions in ${name}`).toHaveText(items.map((item) => item.desc));
+      for (const part of [...(await titles.all()), ...(await descriptions.all())]) await expect(part).toBeVisible();
+    }
+  });
+
   test(`/${lang} main buttons open the right form`, async ({ page }) => {
     await page.goto(`/${lang}`);
     const main = page.getByRole("main");
