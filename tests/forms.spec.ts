@@ -1,4 +1,4 @@
-import type { Page, Route } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { expect, languages, LIVE_SITE, readForm, test } from "./fixtures";
 
@@ -123,18 +123,25 @@ for (const { lang } of languages) {
     });
 
     test(`${address} form refuses a file over 5 MB chosen while loading, and sends once cleared`, async ({ page, baseURL, sent }) => {
+      let released = false;
       let releaseScripts!: () => void;
       const scriptsReleased = new Promise<void>((resolve) => {
-        releaseScripts = resolve;
+        releaseScripts = () => {
+          released = true;
+          resolve();
+        };
       });
       let heldScripts = 0;
-      const isScript = (url: URL) => url.origin === baseURL && url.pathname.endsWith(".js");
-      const delayScripts = async (route: Route) => {
-        heldScripts += 1;
-        await scriptsReleased;
-        await route.fallback();
-      };
-      await page.route(isScript, delayScripts);
+      await page.route(
+        (url) => url.origin === baseURL && url.pathname.endsWith(".js"),
+        async (route) => {
+          if (!released) {
+            heldScripts += 1;
+            await scriptsReleased;
+          }
+          await route.fallback();
+        },
+      );
 
       try {
         await page.goto(address, { waitUntil: "commit" });
@@ -150,7 +157,6 @@ for (const { lang } of languages) {
         expect(await picker.evaluate((el: HTMLInputElement) => el.validationMessage)).toBe("");
 
         releaseScripts();
-        await page.unroute(isScript, delayScripts);
 
         // Once the scripts run, the already-chosen file is checked and blocks submission.
         await expect(next).toHaveValue(`${baseURL}/${lang}/thanks`);
