@@ -178,6 +178,68 @@ for (const { lang, htmlLang } of languages) {
           await expect.soft(part, `printed part ${i + 1}`).toHaveCSS("opacity", "1", { timeout: 1_000 });
         }
       });
+
+      test(`${address} keeps the header pinned and on top while scrolling`, async ({ page }) => {
+        await page.goto(address);
+        await page.evaluate(() => document.fonts.ready);
+
+        const header = page.locator("header");
+        const contact = page.locator("#contact");
+
+        for (const [label, viewport] of [
+          ["desktop", { width: 1280, height: 720 }],
+          ["phone", { width: 390, height: 844 }],
+        ] as const) {
+          await page.setViewportSize(viewport);
+          await expect(header, `header on ${label}`).toHaveCount(1);
+
+          // Align #contact with the top of the viewport (ignoring scroll-padding-top)
+          // so this relative isolate section sits directly behind the sticky header.
+          await contact.evaluate((el) => {
+            const top = el.getBoundingClientRect().top + window.scrollY;
+            window.scrollTo({ top, behavior: "instant" });
+          });
+
+          expect(await page.evaluate(() => window.scrollY), `scroll position on ${label}`).toBeGreaterThan(0);
+
+          const headerBox = await header.boundingBox();
+          const contactBox = await contact.boundingBox();
+          expect(headerBox, `header box on ${label}`).not.toBeNull();
+          expect(contactBox, `contact box on ${label}`).not.toBeNull();
+          expect(headerBox!.y, `header top on ${label}`).toBeCloseTo(0, 1);
+
+          const controls =
+            label === "desktop"
+              ? [
+                  header.getByRole("link", { name: "Taihue", exact: true }),
+                  header.getByRole("link", { name: t.nav.quote, exact: true }),
+                ]
+              : [
+                  header.getByRole("link", { name: "Taihue", exact: true }),
+                  header.getByRole("button", { name: t.ui.menu, exact: true }),
+                ];
+
+          for (const control of controls) {
+            await expect(control, `header control on ${label}`).toBeVisible();
+            const controlBox = await control.boundingBox();
+            expect(controlBox, `header control box on ${label}`).not.toBeNull();
+            const x = controlBox!.x + controlBox!.width / 2;
+            const y = controlBox!.y + controlBox!.height / 2;
+
+            expect(contactBox!.y, `#contact top overlaps header control on ${label}`).toBeLessThanOrEqual(y);
+            expect(contactBox!.y + contactBox!.height, `#contact bottom overlaps header control on ${label}`).toBeGreaterThanOrEqual(y);
+
+            const hitInsideHeader = await header.evaluate(
+              (el, [px, py]) => {
+                const hit = document.elementFromPoint(px, py);
+                return hit !== null && el.contains(hit);
+              },
+              [x, y] as const,
+            );
+            expect(hitInsideHeader, `elementFromPoint over header control resolves inside <header> on ${label}`).toBe(true);
+          }
+        }
+      });
     }
   }
 
