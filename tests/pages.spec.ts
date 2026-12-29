@@ -181,6 +181,51 @@ for (const { lang, htmlLang } of languages) {
     }
   }
 
+  test(`/${lang} loads and applies its language font`, async ({ page }) => {
+    await page.goto(`/${lang}`);
+    await expect(page.locator("html")).toHaveAttribute("lang", htmlLang);
+    const fonts = await page.evaluate(async () => {
+      document.body.getBoundingClientRect();
+      await document.fonts.ready;
+      const parseFamilies = (value: string) =>
+        value
+          .split(",")
+          .map((part) => part.trim().replace(/^["']|["']$/g, ""))
+          .filter(Boolean);
+      const htmlStyle = getComputedStyle(document.documentElement);
+      const bodyStyle = getComputedStyle(document.body);
+      return {
+        thai: parseFamilies(htmlStyle.getPropertyValue("--font-thai")),
+        sc: parseFamilies(htmlStyle.getPropertyValue("--font-sc")),
+        applied: parseFamilies(htmlStyle.fontFamily),
+        loaded: [
+          ...new Set(
+            [...document.fonts]
+              .filter((face) => face.status === "loaded")
+              .map((face) => face.family.trim().replace(/^["']|["']$/g, "")),
+          ),
+        ],
+        bodyFontSize: parseFloat(bodyStyle.fontSize),
+        bodyLineHeight: parseFloat(bodyStyle.lineHeight),
+      };
+    });
+
+    expect(fonts.thai.length, "--font-thai on html").toBeGreaterThan(0);
+    expect(fonts.sc.length, "--font-sc on html").toBeGreaterThan(0);
+    expect(fonts.thai[0], "--font-thai and --font-sc are different fonts").not.toBe(fonts.sc[0]);
+
+    const expected = lang === "zh" ? fonts.sc : fonts.thai;
+    expect(fonts.applied.slice(0, expected.length), `html font-family starts with ${lang === "zh" ? "--font-sc" : "--font-thai"}`).toEqual(
+      expected,
+    );
+    expect(fonts.loaded, `loaded faces in document.fonts include ${expected[0]}`).toContain(expected[0]);
+
+    if (lang === "th") {
+      expect(fonts.bodyFontSize, "body font-size on /th").toBeGreaterThan(0);
+      expect(fonts.bodyLineHeight / fonts.bodyFontSize, "body line-height ratio on /th").toBeCloseTo(1.75, 2);
+    }
+  });
+
   test(`/${lang} pages show the current year in the footer, not the year of the build`, async ({ page }) => {
     // Two years, so at least one is not the year of the build, whenever that was.
     for (const year of [2027, 2028]) {
