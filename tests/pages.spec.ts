@@ -468,6 +468,35 @@ for (const { lang, htmlLang } of languages) {
     });
   }
 
+  test(`/${lang} jumped sections clear the sticky header`, async ({ page }) => {
+    const jumps = [
+      { path: "", trigger: () => page.getByRole("banner").getByRole("link", { name: t.nav.services, exact: true }), anchor: "services" },
+      { path: "/quote", trigger: () => page.getByRole("main").getByRole("link", { name: t.quotePage.toForm, exact: true }), anchor: "form" },
+      { path: "/suppliers", trigger: () => page.getByRole("main").getByRole("link", { name: t.supplierPage.toForm, exact: true }), anchor: "form" },
+    ];
+
+    for (const { path, trigger, anchor } of jumps) {
+      await page.goto(`/${lang}${path}`);
+      await page.evaluate(() => document.fonts.ready);
+      await trigger().click();
+      await expect(page).toHaveURL(`/${lang}${path}#${anchor}`);
+      await expect.poll(() => page.evaluate(() => window.scrollY), { message: `page scrolled to #${anchor} on /${lang}${path}` }).toBeGreaterThan(0);
+
+      const rects = await page.evaluate((id) => {
+        const header = document.querySelector("header");
+        const target = document.getElementById(id);
+        if (!header || !target) return null;
+        return {
+          headerBottom: header.getBoundingClientRect().bottom,
+          targetTop: target.getBoundingClientRect().top,
+        };
+      }, anchor);
+      expect(rects, `header and #${anchor} on /${lang}${path}`).not.toBeNull();
+      expect(rects!.headerBottom, `<header> bottom on /${lang}${path}`).toBeGreaterThan(0);
+      expect(rects!.targetTop, `#${anchor} top clears <header> bottom on /${lang}${path}`).toBeGreaterThanOrEqual(rects!.headerBottom);
+    }
+  });
+
   test(`/${lang}/thanks shows the confirmation text, email link and links back home`, async ({ page }) => {
     await page.goto(`/${lang}/thanks`);
     const main = page.getByRole("main");
