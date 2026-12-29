@@ -186,6 +186,24 @@ for (const { lang, htmlLang } of languages) {
     }
   });
 
+  test(`/${lang} names the main menu in its own language on computer and phone`, async ({ page }) => {
+    await page.goto(`/${lang}`);
+    const banner = page.getByRole("banner");
+    const mainMenu = banner.getByRole("navigation", { name: t.ui.menu, exact: true });
+    await expect(mainMenu, "the computer main menu").toHaveCount(1);
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect(mainMenu, "the closed phone main menu").toHaveCount(0);
+    const button = banner.getByRole("button", { name: t.ui.menu, exact: true });
+    const panel = page.locator("#mobile-menu");
+    // The button only reacts once the page's script has started, so press until it does.
+    await expect(async () => {
+      if ((await button.getAttribute("aria-expanded")) === "false") await button.click();
+      await expect(panel).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 5_000 });
+    await expect(mainMenu, "the opened phone main menu").toHaveCount(1);
+  });
+
   test(`/${lang} gives search engines the right company details`, async ({ page, request }) => {
     await page.goto(`/${lang}`);
     const scripts = await page.locator('script[type="application/ld+json"]').allTextContents();

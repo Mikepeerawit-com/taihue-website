@@ -30,7 +30,7 @@ export default function MobileMenu({ links, cta, ctaHref, current, label }: { li
       </button>
       {open && (
         <div id="mobile-menu" className="fade-up absolute inset-x-0 top-full border-b border-slate-200 bg-white/95 shadow-lg backdrop-blur-md">
-          <nav className="mx-auto flex max-w-6xl flex-col px-4 py-3 sm:px-6">
+          <nav aria-label={label} className="mx-auto flex max-w-6xl flex-col px-4 py-3 sm:px-6">
             {links.map(([href, text]) => (
               <a key={href} href={href} aria-current={href === current ? "page" : undefined} onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-base font-medium text-slate-800 hover:bg-slate-50 hover:text-brand-700">
                 {text}

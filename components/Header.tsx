@@ -54,7 +54,7 @@ export default function Header({ lang, t, path = "", minimal = false }: { lang: 
           <span className="text-lg font-bold tracking-tight text-slate-900">Taihue</span>
         </a>
         {!minimal && (
-          <nav className="hidden items-center gap-7 text-sm font-medium text-slate-700 lg:flex">
+          <nav aria-label={t.ui.menu} className="hidden items-center gap-7 text-sm font-medium text-slate-700 lg:flex">
             {links.map(([href, label]) =>
               href === quoteHref ? (
                 <a key={href} href={href} aria-current={href === current ? "page" : undefined} className={cta}>
