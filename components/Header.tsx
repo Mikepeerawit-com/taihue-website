@@ -48,7 +48,7 @@ export default function Header({ lang, t, path = "", minimal = false }: { lang: 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/70">
       <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 max-[360px]:gap-1 max-[360px]:px-3 sm:px-6">
-        <a href={`/${lang}`} className="flex shrink-0 items-center gap-2.5" aria-label="Taihue">
+        <a href={`/${lang}`} className="flex min-h-11 shrink-0 items-center gap-2.5" aria-label="Taihue">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-red.png" alt="" width={640} height={390} className="h-9 w-auto" />
           <span className="text-lg font-bold tracking-tight text-slate-900">Taihue</span>
