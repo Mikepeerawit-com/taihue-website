@@ -358,13 +358,15 @@ for (const { lang, htmlLang } of languages) {
       const footer = page.getByRole("contentinfo");
       const navLinks = footer.getByRole("navigation", { name: t.ui.explore, exact: true }).getByRole("link");
       const emailLink = footer.locator(`a[href="mailto:${CONTACT_EMAIL}"]`);
+      const actionLinks = footer.locator('a:not(nav a):not([href^="mailto:"])');
 
       for (const width of [320, 360, 390, 430]) {
         await page.setViewportSize({ width, height: 800 });
         await expect(navLinks, `footer menu links at ${width}px`).toHaveCount(5);
         await expect(emailLink, `footer email link at ${width}px`).toHaveCount(1);
+        await expect(actionLinks, `footer action links at ${width}px`).toHaveCount(2);
 
-        for (const link of [...(await navLinks.all()), emailLink]) {
+        for (const link of [...(await navLinks.all()), emailLink, ...(await actionLinks.all())]) {
           const label = ((await link.textContent()) ?? "").trim();
           const box = await link.boundingBox();
           expect(box, `footer link "${label}" box at ${width}px`).not.toBeNull();

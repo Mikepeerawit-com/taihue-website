@@ -117,10 +117,10 @@ export function Footer({ lang, t, path = "" }: { lang: Locale; t: Dictionary; pa
             {contactEmail}
           </a>
           <div className="mt-5 flex flex-col gap-2.5 sm:flex-row md:flex-col lg:flex-row">
-            <a href={`/${lang}/quote`} className="rounded-lg bg-brand-600 px-4 py-2 text-center text-sm font-semibold text-white transition hover:bg-brand-500">
+            <a href={`/${lang}/quote`} className="rounded-lg bg-brand-600 px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-brand-500">
               {t.hero.primary}
             </a>
-            <a href={`/${lang}/suppliers`} className="rounded-lg border border-white/20 px-4 py-2 text-center text-sm font-semibold text-white transition hover:bg-white/10">
+            <a href={`/${lang}/suppliers`} className="rounded-lg border border-white/20 px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-white/10">
               {t.hero.secondary}
             </a>
           </div>
