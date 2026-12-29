@@ -155,6 +155,19 @@ for (const { lang, htmlLang } of languages) {
         }
       });
 
+      test(`${address} stops motion when reduced motion is requested`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.goto(address);
+        await expect(page.locator("html"), "scroll behavior").toHaveCSS("scroll-behavior", "auto");
+        expect(await page.locator(".fade-up").count(), "hero parts that fade in").toBeGreaterThan(0);
+        expect(await page.locator(".reveal").count(), "parts that fade in on scroll").toBeGreaterThan(0);
+        const parts = page.locator(".fade-up, .reveal");
+        for (const [i, part] of (await parts.all()).entries()) {
+          await expect(part, `animation of part ${i + 1}`).toHaveCSS("animation-name", "none");
+          await expect(part, `opacity of part ${i + 1}`).toHaveCSS("opacity", "1");
+        }
+      });
+
       test(`${address} prints every part without scrolling first`, async ({ page }) => {
         await page.emulateMedia({ reducedMotion: "no-preference" }); // the other tests run with animations off
         await page.goto(address);
