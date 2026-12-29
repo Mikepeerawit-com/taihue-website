@@ -1,6 +1,13 @@
 import type { APIRequestContext, Page } from "@playwright/test";
-import { getDictionary, localeLabel } from "@/lib/i18n";
+import { getDictionary, localeLabel, type Dictionary } from "@/lib/i18n";
 import { CONTACT_EMAIL, expect, languages, LIVE_SITE, OUTSIDE_LINKS, pages, test } from "./fixtures";
+
+const photoKeyBySrc = new Map<string, keyof Dictionary["photos"]>([
+  ["/images/hero-warehouse.webp", "hero"],
+  ["/images/delivery-container.webp", "delivery"],
+  ["/images/racking-installation.webp", "install"],
+  ["/images/racking-materials.webp", "materials"],
+]);
 
 /** Checks that an address opens and, if it has an #anchor, that the anchor is on that page. */
 async function expectTargetExists(page: Page, request: APIRequestContext, url: URL) {
@@ -108,6 +115,28 @@ for (const { lang, htmlLang } of languages) {
     });
 
     if (isPublic) {
+      test(`${address} gives every content photo the right description in its language`, async ({ page }) => {
+        await page.goto(address);
+        const photos = await page.locator("main img").evaluateAll((images) =>
+          images.map((img) => ({
+            src: img.getAttribute("src") ?? "",
+            alt: img.getAttribute("alt"),
+          })),
+        );
+        expect(photos.length, "content photos inside <main>").toBeGreaterThan(0);
+        for (const { src, alt } of photos) {
+          const key = photoKeyBySrc.get(src);
+          expect(key, `photo key for "${src}"`).toBeDefined();
+          const expected = t.photos[key!];
+          expect(expected, `dictionary description for "${src}"`).toMatch(/\S/);
+          expect(alt, `alt attribute for "${src}"`).toBe(expected);
+          for (const other of languages) {
+            if (other.lang === lang) continue;
+            expect(alt, `alt attribute for "${src}" differs from ${other.lang}`).not.toBe(getDictionary(other.lang).photos[key!]);
+          }
+        }
+      });
+
       test(`${address} shows the contact section and footer email`, async ({ page }) => {
         await page.goto(address);
         const contact = page.locator("#contact");
