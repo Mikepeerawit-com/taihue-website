@@ -486,6 +486,27 @@ for (const { lang, htmlLang } of languages) {
     });
   }
 
+  test(`/${lang} phone menu closes with the menu button`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(`/${lang}`);
+    const button = page.getByRole("button", { name: t.ui.menu, exact: true });
+    const menu = page.locator("#mobile-menu");
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(menu).toHaveCount(0);
+    // The button only reacts once the page's script has started, so press until it does.
+    await expect(async () => {
+      if ((await button.getAttribute("aria-expanded")) === "false") await button.click();
+      await expect(menu).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 5_000 });
+
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+    await expect(menu).toBeVisible();
+
+    await button.click();
+    await expect(menu).toHaveCount(0);
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
   test(`/${lang}/quote phone menu closes with Escape`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(`/${lang}/quote`);
