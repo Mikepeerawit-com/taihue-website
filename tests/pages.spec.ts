@@ -367,6 +367,31 @@ for (const { lang, htmlLang } of languages) {
     await expect(footerButtons.and(named(footer, t.hero.secondary))).toHaveAttribute("href", `/${lang}/suppliers`);
   });
 
+  test(`/${lang} supplier link in #start is easy to tap on phones`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(`/${lang}`);
+    await page.evaluate(() => document.fonts.ready);
+
+    const link = page.locator("#start").getByRole("link", { name: t.choose.supplierLink, exact: true });
+
+    for (const width of [320, 360, 390, 430]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(link, `supplier link at ${width}px`).toBeVisible();
+      await expect(link, `supplier link address at ${width}px`).toHaveAttribute("href", `/${lang}/suppliers`);
+      await link.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+
+      const box = await link.boundingBox();
+      expect(box, `supplier link box at ${width}px`).not.toBeNull();
+      expect(box!.width, `supplier link width at ${width}px`).toBeGreaterThanOrEqual(44);
+      expect(box!.height, `supplier link height at ${width}px`).toBeGreaterThanOrEqual(44);
+      expect(box!.x, `supplier link left edge at ${width}px`).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width, `supplier link right edge at ${width}px`).toBeLessThanOrEqual(width);
+      expect(box!.y, `supplier link top edge at ${width}px`).toBeGreaterThanOrEqual(0);
+      expect(box!.y + box!.height, `supplier link bottom edge at ${width}px`).toBeLessThanOrEqual(800);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `page width at ${width}px`).toBeLessThanOrEqual(width);
+    }
+  });
+
   for (const [path, label] of [
     ["/quote", t.quotePage.toForm],
     ["/suppliers", t.supplierPage.toForm],
