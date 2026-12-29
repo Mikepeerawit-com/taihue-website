@@ -454,6 +454,42 @@ for (const { lang, htmlLang } of languages) {
       }
     });
 
+    test(`/${lang}${path} header logo link is easy to tap on phones`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto(`/${lang}${path}`);
+      await page.evaluate(() => document.fonts.ready);
+
+      const banner = page.getByRole("banner");
+      const headerRow = banner.locator(":scope > div");
+      const logo = banner.getByRole("link", { name: "Taihue", exact: true });
+
+      for (const width of [320, 360, 390, 430]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect(logo, `header logo link at ${width}px`).toBeVisible();
+
+        const box = await logo.boundingBox();
+        const contentArea = await headerRow.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          const style = getComputedStyle(el);
+          return {
+            left: rect.left + parseFloat(style.paddingLeft),
+            right: rect.right - parseFloat(style.paddingRight),
+            top: rect.top + parseFloat(style.paddingTop),
+            bottom: rect.bottom - parseFloat(style.paddingBottom),
+          };
+        });
+
+        expect(box, `header logo link box at ${width}px`).not.toBeNull();
+        expect(box!.width, `header logo link width at ${width}px`).toBeGreaterThanOrEqual(44);
+        expect(box!.height, `header logo link height at ${width}px`).toBeGreaterThanOrEqual(44);
+        expect(box!.x, `header logo link left edge at ${width}px`).toBeGreaterThanOrEqual(contentArea.left - 0.5);
+        expect(box!.x + box!.width, `header logo link right edge at ${width}px`).toBeLessThanOrEqual(contentArea.right + 0.5);
+        expect(box!.y, `header logo link top edge at ${width}px`).toBeGreaterThanOrEqual(contentArea.top);
+        expect(box!.y + box!.height, `header logo link bottom edge at ${width}px`).toBeLessThanOrEqual(contentArea.bottom);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), `page width at ${width}px`).toBeLessThanOrEqual(width);
+      }
+    });
+
     test(`/${lang}${path} footer links are easy to tap on phones`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 800 });
       await page.goto(`/${lang}${path}`);
