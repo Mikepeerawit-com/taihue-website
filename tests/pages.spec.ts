@@ -275,6 +275,22 @@ for (const { lang, htmlLang } of languages) {
     }
   });
 
+  test(`/${lang}/quote shows every step and the text beside the form`, async ({ page }) => {
+    await page.goto(`/${lang}/quote`);
+    expect(t.how.steps.length, "steps").toBeGreaterThan(0);
+    expect(t.quote.points.length, "points beside the form").toBeGreaterThan(0);
+    for (const [id, selector, texts] of [
+      ["how", "h2, h3, h3 + p", [t.quotePage.howTitle, ...t.how.steps.flatMap((step) => [step.title, step.desc])]],
+      ["form", "h2, h2 + p, li", [t.quote.title, t.quote.lead, ...t.quote.points]],
+    ] as const) {
+      for (const text of texts) expect(text, `text for #${id}`).toMatch(/\S/);
+      const parts = page.getByRole("main").locator(`#${id}`).locator(selector);
+      // A list of texts must match in number and order, so a missing or repeated item fails.
+      await expect(parts, `texts in #${id}`).toHaveText(texts);
+      for (const part of await parts.all()) await expect(part).toBeVisible();
+    }
+  });
+
   test(`/${lang} main buttons open the right form`, async ({ page }) => {
     await page.goto(`/${lang}`);
     const main = page.getByRole("main");
