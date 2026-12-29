@@ -379,6 +379,18 @@ for (const { lang, htmlLang } of languages) {
     });
   }
 
+  for (const path of ["/quote", "/suppliers", "/thanks"]) {
+    test(`/${lang}${path} header logo returns visitors home`, async ({ page }) => {
+      await page.goto(`/${lang}${path}`);
+      const logo = page.getByRole("banner").getByRole("link", { name: "Taihue", exact: true });
+      await expect(logo, "the header logo link").toBeVisible();
+      await expect(logo, "the header logo link").toHaveAttribute("href", `/${lang}`);
+      await logo.click();
+      await expect(page).toHaveURL(`/${lang}`);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.hero.title);
+    });
+  }
+
   for (const { path } of pages) {
     test(`/${lang}${path} footer menu has the right links`, async ({ page }) => {
       await page.goto(`/${lang}${path}`);
