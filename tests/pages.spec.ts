@@ -744,6 +744,41 @@ for (const { lang, htmlLang } of languages) {
         if (anchor) await expect(page.locator(`#${anchor}`)).toBeInViewport();
       }
     });
+
+    test(`/${lang}${path} phone menu covers page text with an opaque background`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto(`/${lang}${path}`);
+
+      const button = page.getByRole("button", { name: t.ui.menu, exact: true });
+      const menu = page.locator("#mobile-menu");
+      const parseAlpha = (color: string) => {
+        const normalized = color.trim().toLowerCase();
+        if (!normalized || normalized === "transparent") return 0;
+        const parsePart = (value: string) => (value.endsWith("%") ? parseFloat(value) / 100 : parseFloat(value));
+        const slash = normalized.match(/\/\s*([^)\s]+)\s*\)$/);
+        if (slash) return parsePart(slash[1]);
+        const legacyAlpha = normalized.match(/^(?:rgba|hsla)\([^,]+,[^,]+,[^,]+,\s*([^)\s]+)\s*\)$/);
+        if (legacyAlpha) return parsePart(legacyAlpha[1]);
+        if (/^(?:rgb|hsl|hwb|lab|lch|oklab|oklch|color)\([^()/]+\)$/.test(normalized)) return 1;
+        return NaN;
+      };
+
+      for (const width of [320, 360, 390, 430]) {
+        await page.setViewportSize({ width, height: 800 });
+        // The button only reacts once the page's script has started, so press until it does.
+        await expect(async () => {
+          if ((await button.getAttribute("aria-expanded")) === "false") await button.click();
+          await expect(menu).toBeVisible({ timeout: 500 });
+        }).toPass({ timeout: 5_000 });
+
+        const backgroundColor = await menu.evaluate((el) => getComputedStyle(el).backgroundColor);
+        expect(parseAlpha(backgroundColor), `phone menu backgroundColor (${backgroundColor}) at ${width}px`).toBe(1);
+        await expect(menu, `phone menu opacity at ${width}px`).toHaveCSS("opacity", "1");
+
+        await button.click();
+        await expect(menu).toHaveCount(0);
+      }
+    });
   }
 }
 
