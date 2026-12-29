@@ -548,6 +548,37 @@ for (const { lang, htmlLang } of languages) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.hero.title);
   });
 
+  test(`/${lang}/thanks uses the simple header at desktop, tablet and phone widths`, async ({ page }) => {
+    await page.goto(`/${lang}/thanks`);
+    const header = page.getByRole("banner");
+    const logo = header.getByRole("link", { name: "Taihue", exact: true });
+    const langSwitcher = header.getByRole("navigation", { name: t.ui.language, exact: true });
+    const mainMenu = header.getByRole("navigation", { name: t.ui.menu, exact: true });
+    const quoteCta = header.getByRole("link", { name: t.nav.quote, exact: true });
+    const menuButton = header.getByRole("button", { name: t.ui.menu, exact: true });
+
+    for (const [label, viewport] of [
+      ["desktop", { width: 1280, height: 720 }],
+      ["tablet", { width: 768, height: 1024 }],
+      ["phone", { width: 390, height: 844 }],
+    ] as const) {
+      await page.setViewportSize(viewport);
+      await expect(header, `header on ${label}`).toHaveCount(1);
+      await expect(logo, `logo link on ${label}`).toBeVisible();
+      await expect(logo, `logo link address on ${label}`).toHaveAttribute("href", `/${lang}`);
+      await expect(langSwitcher, `language switcher on ${label}`).toBeVisible();
+      await expect(langSwitcher.getByRole("link"), `language switcher links on ${label}`).toHaveCount(languages.length);
+
+      await expect(mainMenu, `main menu navigation on ${label}`).toHaveCount(0);
+      await expect(header.locator("nav"), `navigation landmarks in header on ${label}`).toHaveCount(1);
+      await expect(quoteCta, `tablet quote CTA on ${label}`).toHaveCount(0);
+      await expect(header.locator(`a[href="/${lang}/quote"]`), `quote links in header on ${label}`).toHaveCount(0);
+      await expect(menuButton, `phone menu button on ${label}`).toHaveCount(0);
+      await expect(header.locator("button"), `buttons in header on ${label}`).toHaveCount(0);
+      await expect(header.locator("a"), `links in header on ${label}`).toHaveCount(1 + languages.length);
+    }
+  });
+
   for (const path of ["", "/quote"]) {
     test(`/${lang}${path} computer menu has the right links and marks the page that is open`, async ({ page }) => {
       await page.goto(`/${lang}${path}`);
