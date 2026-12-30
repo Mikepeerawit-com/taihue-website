@@ -53,6 +53,18 @@ for (const { lang, htmlLang } of languages) {
       expect(broken, "images that do not load").toEqual([]);
     });
 
+    test(`${address} loads its browser tab and Apple home screen icons`, async ({ page, request }) => {
+      await page.goto(address);
+      for (const rel of ["icon", "apple-touch-icon"]) {
+        const hrefs = await page.locator(`head link[rel="${rel}"]`).evaluateAll((links) => links.map((l) => l.getAttribute("href") ?? ""));
+        expect(hrefs, `<link rel="${rel}"> in the head`).toHaveLength(1);
+        const url = new URL(hrefs[0], page.url());
+        const response = await request.get(url.pathname + url.search);
+        expect(response.status(), `the ${rel} opens`).toBe(200);
+        expect(response.headers()["content-type"], `the ${rel}'s type`).toBe("image/png");
+      }
+    });
+
     test(`${address} has no dead or wrong links`, async ({ page, request, baseURL }) => {
       await page.goto(address);
       const hrefs = await page.locator("a").evaluateAll((links) => links.map((a) => a.getAttribute("href") ?? ""));
