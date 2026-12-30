@@ -56,9 +56,12 @@ export function Steps({ title, lead, steps }: { title: string; lead?: string; st
           <SectionHead title={title} lead={lead} dark />
         </div>
         <ol className="relative mt-14 grid gap-10 lg:grid-cols-4 lg:gap-6">
-          <span className="absolute top-0 bottom-0 left-7 w-px bg-slate-700 lg:top-7 lg:right-[12.5%] lg:bottom-auto lg:left-[12.5%] lg:h-px lg:w-auto" aria-hidden="true" />
+          <span className="absolute top-7 right-[12.5%] left-[12.5%] hidden h-px bg-slate-700 lg:block" aria-hidden="true" />
           {steps.map((s, i) => (
             <li key={s.title} className="reveal relative flex gap-5 lg:flex-col lg:items-center lg:gap-0 lg:text-center">
+              {i < steps.length - 1 && (
+                <span className="absolute top-14 -bottom-10 left-7 w-px bg-slate-700 lg:hidden" aria-hidden="true" />
+              )}
               <span className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xl font-bold text-white ring-8 ring-slate-900">
                 {i + 1}
               </span>

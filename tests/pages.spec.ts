@@ -440,6 +440,69 @@ for (const { lang, htmlLang } of languages) {
     }
   });
 
+  for (const path of ["", "/quote"]) {
+    test(`/${lang}${path} stops the step connector line at the final step on phones`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto(`/${lang}${path}`);
+      await page.evaluate(() => document.fonts.ready);
+
+      const list = page.locator("#how ol");
+      const circles = list.locator(':scope > li > span:not([aria-hidden="true"])');
+      await expect(circles, "numbered step circles").toHaveText(t.how.steps.map((_, i) => String(i + 1)));
+
+      const measure = () =>
+        list.evaluate((ol) => {
+          const circleRects = [...ol.querySelectorAll(':scope > li > span:not([aria-hidden="true"])')].map((el) => {
+            const r = el.getBoundingClientRect();
+            return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height };
+          });
+          const connectors = [...ol.querySelectorAll('[aria-hidden="true"]')]
+            .filter((el) => {
+              const style = getComputedStyle(el);
+              const r = el.getBoundingClientRect();
+              return style.display !== "none" && style.visibility !== "hidden" && r.width > 0 && r.height > 0;
+            })
+            .map((el) => {
+              const r = el.getBoundingClientRect();
+              return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height };
+            });
+          return { circleRects, connectors };
+        });
+
+      for (const width of [320, 360, 390, 430]) {
+        await page.setViewportSize({ width, height: 800 });
+        const { circleRects, connectors } = await measure();
+        const lastCircle = circleRects[circleRects.length - 1];
+
+        expect(connectors.length, `visible step connectors at ${width}px`).toBeGreaterThan(0);
+        for (const [i, connector] of connectors.entries()) {
+          expect(
+            connector.bottom,
+            `connector ${i + 1} bottom does not extend below the last step circle at ${width}px`,
+          ).toBeLessThanOrEqual(lastCircle.bottom + 0.5);
+        }
+
+        for (let i = 0; i < circleRects.length - 1; i++) {
+          const from = circleRects[i];
+          const to = circleRects[i + 1];
+          const bridges = connectors.some((c) => c.top <= from.bottom + 0.5 && c.bottom >= to.top - 0.5);
+          expect(bridges, `a connector links step ${i + 1} to step ${i + 2} at ${width}px`).toBe(true);
+        }
+      }
+
+      await page.setViewportSize({ width: 1280, height: 800 });
+      const desktop = await measure();
+      const firstCircle = desktop.circleRects[0];
+      const lastCircle = desktop.circleRects[desktop.circleRects.length - 1];
+      expect(desktop.connectors, "desktop shows only the single horizontal step connector").toHaveLength(1);
+      expect(desktop.connectors[0].height, "desktop connector is a horizontal line").toBeLessThanOrEqual(2);
+      expect(desktop.connectors[0].left, "desktop connector starts inside the first circle").toBeGreaterThanOrEqual(firstCircle.left);
+      expect(desktop.connectors[0].left, "desktop connector starts inside the first circle").toBeLessThanOrEqual(firstCircle.right);
+      expect(desktop.connectors[0].right, "desktop connector ends inside the last circle").toBeGreaterThanOrEqual(lastCircle.left);
+      expect(desktop.connectors[0].right, "desktop connector ends inside the last circle").toBeLessThanOrEqual(lastCircle.right);
+    });
+  }
+
   test(`/${lang} main buttons open the right form`, async ({ page }) => {
     await page.goto(`/${lang}`);
     const main = page.getByRole("main");
