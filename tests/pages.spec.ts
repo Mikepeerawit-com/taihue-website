@@ -59,9 +59,20 @@ for (const { lang, htmlLang } of languages) {
         const hrefs = await page.locator(`head link[rel="${rel}"]`).evaluateAll((links) => links.map((l) => l.getAttribute("href") ?? ""));
         expect(hrefs, `<link rel="${rel}"> in the head`).toHaveLength(1);
         const url = new URL(hrefs[0], page.url());
-        const response = await request.get(url.pathname + url.search);
+        expect(url.origin, `the ${rel}'s site`).toBe(new URL(page.url()).origin);
+        const response = await request.get(url.href);
         expect(response.status(), `the ${rel} opens`).toBe(200);
         expect(response.headers()["content-type"], `the ${rel}'s type`).toBe("image/png");
+        // The type comes from the file's name, so also check that the browser can draw it.
+        const width = await page.evaluate(async (src) => {
+          const image = new Image();
+          image.src = src;
+          return image.decode().then(
+            () => image.naturalWidth,
+            () => 0,
+          );
+        }, url.href);
+        expect(width, `the ${rel} is a picture`).toBeGreaterThan(0);
       }
     });
 
