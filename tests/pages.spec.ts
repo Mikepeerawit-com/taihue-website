@@ -894,6 +894,13 @@ for (const { lang, htmlLang } of languages) {
     await expect(button).toBeFocused();
   });
 
+  test(`/${lang} top bar is solid white on every page`, async ({ page }) => {
+    for (const { path } of pages) {
+      await page.goto(`/${lang}${path}`);
+      await expect(page.getByRole("banner"), `the top bar on /${lang}${path}`).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    }
+  });
+
   test(`/${lang} phone menu closes when Tab leaves it`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(`/${lang}`);
