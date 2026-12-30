@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { getDictionary, type Locale } from "@/lib/i18n";
-import { expect, languages, readForm, test } from "./fixtures";
+import { expect, languages, LIVE_SITE, readForm, test } from "./fixtures";
 
 type Text = ReturnType<typeof getDictionary>;
 type Field = { name: string; label: (t: Text) => string; value: string };
@@ -120,6 +120,66 @@ for (const { lang } of languages) {
       await submit.click();
       await expect(page).toHaveURL(`/${lang}/thanks`);
       expect(sent).toHaveLength(1);
+    });
+
+    test(`${address} form refuses a file over 5 MB chosen while loading, and sends once cleared`, async ({ page, baseURL, sent }) => {
+      let released = false;
+      let releaseScripts!: () => void;
+      const scriptsReleased = new Promise<void>((resolve) => {
+        releaseScripts = () => {
+          released = true;
+          resolve();
+        };
+      });
+      let heldScripts = 0;
+      await page.route(
+        (url) => url.origin === baseURL && url.pathname.endsWith(".js"),
+        async (route) => {
+          if (!released) {
+            heldScripts += 1;
+            await scriptsReleased;
+          }
+          await route.fallback();
+        },
+      );
+
+      try {
+        await page.goto(address, { waitUntil: "commit" });
+        const next = page.locator("form [name=_next]");
+        await expect(next).toHaveValue(`${LIVE_SITE}/${lang}/thanks`);
+        const picker = page.locator("form [name=attachment]");
+        await expect(picker).toBeVisible();
+        await expect.poll(() => heldScripts, "the page's scripts should be delayed while picking a file").toBeGreaterThan(0);
+
+        // Pick a 6 MB file before the page's JavaScript chunks finish loading.
+        await picker.setInputFiles({ ...attachment, buffer: Buffer.alloc(6 * 1024 * 1024) });
+        await expect(next).toHaveValue(`${LIVE_SITE}/${lang}/thanks`);
+        expect(await picker.evaluate((el: HTMLInputElement) => el.validationMessage)).toBe("");
+
+        releaseScripts();
+
+        // Once the scripts run, the already-chosen file is checked and blocks submission.
+        await expect(next).toHaveValue(`${baseURL}/${lang}/thanks`);
+        for (const { name, value } of form.required) await page.locator(`form [name=${name}]`).fill(value);
+        const submit = page.getByRole("button", { name: form.submit(t), exact: true });
+        await submit.click();
+        await expect(picker, "a file over 5 MB chosen while loading should block sending").toBeFocused();
+        expect(await picker.evaluate((el: HTMLInputElement) => el.validationMessage)).toBe(tooBig[lang]);
+        expect(sent).toHaveLength(0);
+
+        // Clearing the file picker drops the warning, and the form sends without an attachment.
+        await picker.setInputFiles([]);
+        expect(await picker.evaluate((el: HTMLInputElement) => el.validationMessage)).toBe("");
+        await submit.click();
+        await expect(page).toHaveURL(`/${lang}/thanks`);
+        expect(sent).toHaveLength(1);
+        const uploaded = (await readForm(sent[0])).get("attachment");
+        expect(uploaded).toBeInstanceOf(File);
+        expect((uploaded as File).name).toBe("");
+        expect((uploaded as File).size).toBe(0);
+      } finally {
+        releaseScripts();
+      }
     });
 
     test(`${address} form sends everything and ends on the thanks page`, async ({ page, baseURL, sent }) => {

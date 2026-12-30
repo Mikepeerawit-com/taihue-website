@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
+import type { Route } from "@playwright/test";
 import { getDictionary } from "@/lib/i18n";
 import { expect, languages, LIVE_SITE, pages, test } from "./fixtures";
 
@@ -54,6 +55,57 @@ test("/ goes to /en", async ({ page }) => {
   expect(redirects).toContainEqual({ source: "/", destination: "/en", permanent: false });
   await page.goto("/");
   await expect(page).toHaveURL("/en");
+});
+
+test("the fallback home page redirects to /en and links to every language", async ({ page, baseURL }) => {
+  const html = readFileSync("out/index.html", "utf8");
+  const isRoot = (url: URL) => url.origin === baseURL && url.pathname === "/";
+  const isEnglishHome = (url: URL) => url.origin === baseURL && url.pathname === "/en";
+
+  // Serve out/index.html directly at / (bypassing vercel.json's 307 redirect in tests/serve.mjs).
+  await page.route(isRoot, (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: html }));
+
+  // First verify that the meta refresh actually redirects a browser to /en.
+  await page.goto("/", { waitUntil: "commit" });
+  await expect(page).toHaveURL("/en");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(getDictionary("en").hero.title);
+
+  // Then answer the meta-refresh navigation with 204 so the browser stays on out/index.html to inspect it.
+  let finishRefresh!: () => void;
+  const refreshHeld = new Promise<void>((resolve) => {
+    finishRefresh = resolve;
+  });
+  const holdRefresh = async (route: Route) => {
+    if (!route.request().isNavigationRequest()) return route.fallback();
+    await route.fulfill({ status: 204 });
+    finishRefresh();
+  };
+  await page.route(isEnglishHome, holdRefresh);
+
+  await page.goto("/");
+  await expect(page).toHaveURL("/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page).toHaveTitle("Taihue");
+  await expect(page.locator('meta[http-equiv="refresh" i]')).toHaveAttribute("content", /^\s*0\s*;\s*url=\/en\s*$/i);
+  await expect(page.locator("meta[name=robots]").first()).toHaveAttribute("content", /\bnoindex\b/i);
+  await expect(page.locator("link[rel=canonical]")).toHaveAttribute("href", `${LIVE_SITE}/en`);
+
+  for (const [href, label] of [
+    ["/en", "English"],
+    ["/th", "ไทย"],
+    ["/zh", "中文"],
+  ] as const) {
+    const link = page.getByRole("link", { name: label, exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", href);
+  }
+
+  // Wait for the held meta refresh before letting /en answer normally, then follow the fallback link.
+  await refreshHeld;
+  await page.unroute(isEnglishHome, holdRefresh);
+  await page.locator('a[href="/en"]').click();
+  await expect(page).toHaveURL("/en");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(getDictionary("en").hero.title);
 });
 
 test("robots.txt blocks nothing and points at the sitemap", async ({ request }) => {

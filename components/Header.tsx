@@ -47,14 +47,14 @@ export default function Header({ lang, t, path = "", minimal = false }: { lang: 
   const cta = "rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-600/30 transition hover:-translate-y-0.5 hover:bg-brand-700";
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white">
-      <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <a href={`/${lang}`} className="flex shrink-0 items-center gap-2.5" aria-label="Taihue">
+      <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 max-[360px]:gap-1 max-[360px]:px-3 sm:px-6">
+        <a href={`/${lang}`} className="flex min-h-11 shrink-0 items-center gap-2.5" aria-label="Taihue">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-red.png" alt="" width={640} height={390} className="h-9 w-auto" />
           <span className="text-lg font-bold tracking-tight text-slate-900">Taihue</span>
         </a>
         {!minimal && (
-          <nav className="hidden items-center gap-7 text-sm font-medium text-slate-700 lg:flex">
+          <nav aria-label={t.ui.menu} className="hidden items-center gap-7 text-sm font-medium text-slate-700 lg:flex">
             {links.map(([href, label]) =>
               href === quoteHref ? (
                 <a key={href} href={href} aria-current={href === current ? "page" : undefined} className={cta}>
@@ -101,10 +101,10 @@ export function Footer({ lang, t, path = "" }: { lang: Locale; t: Dictionary; pa
         </div>
         <nav className="md:col-span-3" aria-label={t.ui.explore}>
           <p className={head}>{t.ui.explore}</p>
-          <ul className="mt-4 space-y-2.5 text-sm">
+          <ul className="mt-4 space-y-0 text-sm">
             {links.map(([href, label]) => (
               <li key={href}>
-                <a href={href} className="transition-colors hover:text-white">
+                <a href={href} className="inline-flex min-h-11 min-w-11 items-center transition-colors hover:text-white">
                   {label}
                 </a>
               </li>
@@ -113,14 +113,14 @@ export function Footer({ lang, t, path = "" }: { lang: Locale; t: Dictionary; pa
         </nav>
         <div className="md:col-span-4">
           <p className={head}>{t.nav.contact}</p>
-          <a href={`mailto:${contactEmail}`} className="mt-4 inline-block font-medium text-white underline-offset-4 hover:underline">
+          <a href={`mailto:${contactEmail}`} className="mt-4 inline-flex min-h-11 items-center font-medium text-white underline-offset-4 hover:underline">
             {contactEmail}
           </a>
           <div className="mt-5 flex flex-col gap-2.5 sm:flex-row md:flex-col lg:flex-row">
-            <a href={`/${lang}/quote`} className="rounded-lg bg-brand-600 px-4 py-2 text-center text-sm font-semibold text-white transition hover:bg-brand-500">
+            <a href={`/${lang}/quote`} className="rounded-lg bg-brand-600 px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-brand-500">
               {t.hero.primary}
             </a>
-            <a href={`/${lang}/suppliers`} className="rounded-lg border border-white/20 px-4 py-2 text-center text-sm font-semibold text-white transition hover:bg-white/10">
+            <a href={`/${lang}/suppliers`} className="rounded-lg border border-white/20 px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-white/10">
               {t.hero.secondary}
             </a>
           </div>
