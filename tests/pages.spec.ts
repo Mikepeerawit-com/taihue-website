@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { getDictionary, localeLabel, type Dictionary, type Locale } from "@/lib/i18n";
 import { CONTACT_EMAIL, expect, languages, LIVE_SITE, OUTSIDE_LINKS, pages, test } from "./fixtures";
 
@@ -26,6 +26,15 @@ async function expectTargetExists(page: Page, request: APIRequestContext, url: U
 
 function escapeRegExp(text: string) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Presses Tab until `target` has keyboard focus, triggering `:focus-visible`. */
+async function tabTo(page: Page, target: Locator, maxTabs = 30) {
+  for (let i = 0; i < maxTabs; i++) {
+    await page.keyboard.press("Tab");
+    if (await target.evaluate((el) => el === document.activeElement)) return;
+  }
+  await expect(target, "reached by keyboard Tab").toBeFocused();
 }
 
 for (const { lang, htmlLang } of languages) {
@@ -653,6 +662,41 @@ for (const { lang, htmlLang } of languages) {
       const section = page.locator("#form");
       await expect(section).toBeInViewport();
       await expect(section.locator("form")).toBeVisible();
+    });
+  }
+
+  for (const [path, submit] of [
+    ["/quote", t.quote.submit],
+    ["/suppliers", t.supplier.submit],
+  ] as const) {
+    test(`/${lang}${path} shows keyboard focus outlines in high contrast mode`, async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.emulateMedia({ forcedColors: "active" });
+      await page.goto(`/${lang}${path}`);
+
+      const controls: [string, Locator][] = [
+        ["phone menu button", page.getByRole("banner").getByRole("button", { name: t.ui.menu, exact: true })],
+        ["company field", page.locator("form [name=company]")],
+        ["message field", page.locator("form textarea").first()],
+        ["send button", page.getByRole("button", { name: submit, exact: true })],
+      ];
+
+      for (const [name, control] of controls) {
+        await tabTo(page, control);
+        await expect(control, `${name} is focused`).toBeFocused();
+
+        await page.emulateMedia({ forcedColors: "active" });
+        const forced = await control.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return { outlineStyle: style.outlineStyle, outlineWidth: parseFloat(style.outlineWidth) };
+        });
+        expect(forced.outlineStyle, `${name} outline style in forced-colors mode`).not.toBe("none");
+        expect(forced.outlineWidth, `${name} outline width in forced-colors mode`).toBeGreaterThan(0);
+
+        await page.emulateMedia({ forcedColors: "none" });
+        const normalStyle = await control.evaluate((el) => getComputedStyle(el).outlineStyle);
+        expect(normalStyle, `${name} outline style outside forced-colors mode`).toBe("none");
+      }
     });
   }
 
