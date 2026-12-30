@@ -871,6 +871,42 @@ for (const { lang, htmlLang } of languages) {
     await expect(button).toBeFocused();
   });
 
+  test(`/${lang} phone menu closes when Tab leaves it`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(`/${lang}`);
+    const button = page.getByRole("button", { name: t.ui.menu, exact: true });
+    const menu = page.locator("#mobile-menu");
+    // The button only reacts once the page's script has started, so press until it does.
+    await expect(async () => {
+      if ((await button.getAttribute("aria-expanded")) === "false") await button.click();
+      await expect(menu).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 5_000 });
+
+    const menuLinks = menu.getByRole("link");
+    const count = await menuLinks.count();
+    expect(count).toBeGreaterThan(0);
+
+    for (let i = 0; i < count; i++) {
+      await page.keyboard.press("Tab");
+      await expect(menuLinks.nth(i)).toBeFocused();
+      await expect(menu).toBeVisible();
+    }
+
+    await page.keyboard.press("Tab");
+    await expect(menu).toHaveCount(0);
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("main").getByRole("link").first()).toBeFocused();
+
+    // Opening again and pressing Shift+Tab from the menu button also closes the menu.
+    await button.click();
+    await expect(menu).toBeVisible();
+    await expect(button).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(menu).toHaveCount(0);
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("banner").locator("a[hreflang]").last()).toBeFocused();
+  });
+
   for (const address of [`/${lang}`, `/${lang}/quote`]) {
     test(`${address} phone menu marks the page that is open`, async ({ page }) => {
       await page.setViewportSize({ width: 375, height: 812 });

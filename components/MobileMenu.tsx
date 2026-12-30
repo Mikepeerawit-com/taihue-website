@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 
-/** Hamburger + dropdown panel for small screens. Closes when a link is tapped or Escape is pressed. */
+/** Hamburger + dropdown panel for small screens. Closes when a link is tapped, Escape is pressed, or focus leaves it. */
 export default function MobileMenu({ links, cta, ctaHref, current, label }: { links: string[][]; cta: string; ctaHref: string; current: string; label: string }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -13,6 +13,10 @@ export default function MobileMenu({ links, cta, ctaHref, current, label }: { li
         if (!open || e.key !== "Escape") return;
         setOpen(false);
         button.current?.focus();
+      }}
+      onBlur={(e) => {
+        if (!open || !(e.relatedTarget instanceof Node) || e.currentTarget.contains(e.relatedTarget)) return;
+        setOpen(false);
       }}
     >
       <button
