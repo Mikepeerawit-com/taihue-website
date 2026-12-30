@@ -707,6 +707,31 @@ for (const { lang, htmlLang } of languages) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.hero.title);
   });
 
+  test(`/${lang}/thanks email link is easy to tap on phones`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(`/${lang}/thanks`);
+    await page.evaluate(() => document.fonts.ready);
+
+    const email = page.getByRole("main").locator(`a[href="mailto:${CONTACT_EMAIL}"]`);
+
+    for (const width of [320, 360, 390, 430]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(email, `thank-you email link at ${width}px`).toBeVisible();
+      await expect(email, `thank-you email link text at ${width}px`).toHaveText(CONTACT_EMAIL);
+      await email.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+
+      const box = await email.boundingBox();
+      expect(box, `thank-you email link box at ${width}px`).not.toBeNull();
+      expect(box!.width, `thank-you email link width at ${width}px`).toBeGreaterThanOrEqual(44);
+      expect(box!.height, `thank-you email link height at ${width}px`).toBeGreaterThanOrEqual(44);
+      expect(box!.x, `thank-you email link left edge at ${width}px`).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width, `thank-you email link right edge at ${width}px`).toBeLessThanOrEqual(width);
+      expect(box!.y, `thank-you email link top edge at ${width}px`).toBeGreaterThanOrEqual(0);
+      expect(box!.y + box!.height, `thank-you email link bottom edge at ${width}px`).toBeLessThanOrEqual(800);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `page width at ${width}px`).toBeLessThanOrEqual(width);
+    }
+  });
+
   test(`/${lang}/thanks uses the simple header at desktop, tablet and phone widths`, async ({ page }) => {
     await page.goto(`/${lang}/thanks`);
     const header = page.getByRole("banner");
