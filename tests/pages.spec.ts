@@ -846,10 +846,75 @@ for (const { lang, htmlLang } of languages) {
     test(`/${lang} language menu stays on one line on a ${width}px wide phone`, async ({ page }) => {
       await page.setViewportSize({ width, height: 700 });
       await page.goto(`/${lang}`);
-      const links = page.getByRole("banner").locator("a[hreflang]");
+      await page.evaluate(() => document.fonts.ready);
+
+      const banner = page.getByRole("banner");
+      const links = banner.locator("a[hreflang]");
       await expect(links).toHaveCount(3);
-      const heights = await links.evaluateAll((all) => all.map((a) => a.getBoundingClientRect().height));
-      expect(heights, "heights of the three language links").toEqual(heights.map(() => heights[0]));
+
+      const layout = await banner.evaluate((header) => {
+        const headerRect = header.getBoundingClientRect();
+        const linkMetrics = [...header.querySelectorAll("a[hreflang]")].map((a) => {
+          const rect = a.getBoundingClientRect();
+          const style = getComputedStyle(a);
+          const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5;
+          const contentHeight =
+            rect.height -
+            parseFloat(style.paddingTop) -
+            parseFloat(style.paddingBottom) -
+            parseFloat(style.borderTopWidth) -
+            parseFloat(style.borderBottomWidth);
+          const range = document.createRange();
+          range.selectNodeContents(a);
+          const textRects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+          const textTopSpread =
+            textRects.length > 0 ? Math.max(...textRects.map((r) => r.top)) - Math.min(...textRects.map((r) => r.top)) : 0;
+          return {
+            label: (a.textContent ?? "").trim(),
+            left: rect.left,
+            right: rect.right,
+            top: rect.top,
+            bottom: rect.bottom,
+            width: rect.width,
+            height: rect.height,
+            lines: contentHeight / lineHeight,
+            textRectCount: textRects.length,
+            textLineSpread: textTopSpread / lineHeight,
+          };
+        });
+        return {
+          header: {
+            top: headerRect.top,
+            bottom: headerRect.bottom,
+            height: headerRect.height,
+          },
+          links: linkMetrics,
+        };
+      });
+
+      expect(layout.links, "three header language links").toHaveLength(3);
+      expect(layout.header.height, "header height").toBeGreaterThan(0);
+
+      const tops = layout.links.map((link) => link.top);
+      expect(Math.max(...tops) - Math.min(...tops), "language links share the same top coordinate").toBeLessThanOrEqual(1);
+
+      for (const link of layout.links) {
+        expect(link.width, `language link "${link.label}" width`).toBeGreaterThan(0);
+        expect(link.height, `language link "${link.label}" height`).toBeGreaterThan(0);
+        expect(link.lines, `language link "${link.label}" stays on one line`).toBeLessThan(1.5);
+        expect(link.textRectCount, `language link "${link.label}" text is rendered`).toBeGreaterThan(0);
+        expect(link.textLineSpread, `language link "${link.label}" text stays on one line`).toBeLessThan(0.5);
+        expect(link.top, `language link "${link.label}" top edge fits inside header`).toBeGreaterThanOrEqual(layout.header.top);
+        expect(link.bottom, `language link "${link.label}" bottom edge fits inside header`).toBeLessThanOrEqual(layout.header.bottom);
+      }
+
+      for (let i = 0; i < layout.links.length - 1; i++) {
+        const current = layout.links[i];
+        const next = layout.links[i + 1];
+        expect(current.left, `"${current.label}" sits left of "${next.label}"`).toBeLessThan(next.left);
+        expect(current.right, `"${current.label}" does not overlap "${next.label}"`).toBeLessThanOrEqual(next.left);
+      }
+
       expect(await page.evaluate(() => document.documentElement.scrollWidth), "page width").toBeLessThanOrEqual(width);
     });
   }
