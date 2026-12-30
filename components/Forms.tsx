@@ -1,6 +1,7 @@
 import { formAction, siteUrl, type Dictionary, type Locale } from "@/lib/i18n";
 import FileInput from "./FileInput";
 import NextUrl from "./NextUrl";
+import { keepWords } from "./ui";
 
 const ACCEPT = ".xls,.xlsx,.pdf,.png,.jpg,.jpeg,.webp,image/*";
 
@@ -65,7 +66,7 @@ function Shell({
           type="submit"
           className="w-full rounded-xl bg-brand-600 px-7 py-3.5 text-base font-semibold text-white shadow-lg shadow-brand-600/25 transition hover:-translate-y-0.5 hover:bg-brand-700 focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 focus-visible:outline-none sm:w-auto"
         >
-          {submit}
+          {keepWords(submit)}
         </button>
       </div>
     </form>

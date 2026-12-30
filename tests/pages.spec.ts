@@ -1364,7 +1364,7 @@ for (const path of ["", "/quote", "/suppliers"]) {
       await page.setViewportSize({ width, height: 844 });
       await page.goto(`/th${path}`);
       await page.evaluate(() => document.fonts.ready);
-      const found = await page.locator("h1, h2, h1 + p, h2 + p, #contact").evaluateAll((parts) => {
+      const found = await page.locator("h1, h2, h1 + p, h2 + p, #contact, form button[type=submit]").evaluateAll((parts) => {
         const word = "ซัพพลายเออร์";
         return parts.flatMap((part) => {
           // The word may sit in its own element, so look through the joined text of the whole part.
@@ -1376,7 +1376,7 @@ for (const path of ["", "/quote", "/suppliers"]) {
             for (let offset = 0; offset < data.length; offset++) letters.push({ node, offset });
             text += data;
           }
-          const uses: { text: string; lines: number }[] = [];
+          const uses: { text: string; lines: number; inSubmitButton: boolean }[] = [];
           for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + word.length)) {
             const first = letters[at];
             const last = letters[at + word.length - 1];
@@ -1384,12 +1384,19 @@ for (const path of ["", "/quote", "/suppliers"]) {
             range.setStart(first.node, first.offset);
             range.setEnd(last.node, last.offset + 1);
             const tops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
-            uses.push({ text: text.slice(Math.max(0, at - 20), at + word.length), lines: tops.size });
+            uses.push({
+              text: text.slice(Math.max(0, at - 20), at + word.length),
+              lines: tops.size,
+              inSubmitButton: part.matches("form button[type=submit]"),
+            });
           }
           return uses;
         });
       });
       expect(found.length, "uses of the word").toBeGreaterThan(0);
+      if (path === "/suppliers") {
+        expect(found.some(({ inSubmitButton }) => inSubmitButton), "use of the word in the submit button").toBe(true);
+      }
       expect(found.filter(({ lines }) => lines !== 1), "uses that are cut in two").toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), "page width").toBeLessThanOrEqual(width);
     });
