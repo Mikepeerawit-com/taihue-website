@@ -40,7 +40,7 @@ for (const { lang } of languages) {
     for (const { lang: to, htmlLang } of languages) {
       const t = getDictionary(to).notFound;
       const part = page.locator(`section[lang="${htmlLang}"]`);
-      await expect(part.getByRole("heading", { name: t.title, exact: true })).toBeVisible();
+      await expect(part.getByRole("heading", { level: to === "en" ? 1 : 2, name: t.title, exact: true })).toBeVisible();
       await expect(part.getByText(t.body, { exact: true })).toBeVisible();
       await expect(part.getByRole("link", { name: t.home, exact: true })).toHaveAttribute("href", `/${to}`);
     }
@@ -49,6 +49,65 @@ for (const { lang } of languages) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(getDictionary(lang).hero.title);
   });
 }
+
+test("the missing page loads its logo, uses one main heading and fits a 320px phone", async ({ request, page, baseURL }) => {
+  const html = readFileSync("out/404.html", "utf8");
+  const response = await request.get("/no-such-page");
+  expect(response.status()).toBe(404);
+  expect(await response.text()).toBe(html);
+
+  // Shown with status 200 here: the browser logs a 404 as an error, and any console error fails the test.
+  await page.route(
+    (url) => url.origin === baseURL && url.pathname === "/no-such-page",
+    (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: html }),
+  );
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/no-such-page");
+  await page.evaluate(() => document.fonts.ready);
+
+  const logo = page.locator("main img");
+  await expect(logo, "logo image inside <main>").toHaveCount(1);
+  await expect(logo, "logo image is visible").toBeVisible();
+  await expect(logo, "logo image source").toHaveAttribute("src", "/logo-red.png");
+  await expect(logo, "logo image alt text").toHaveAttribute("alt", "Taihue");
+
+  const logoSize = await logo.evaluate(async (el) => {
+    const img = el as HTMLImageElement;
+    img.loading = "eager";
+    return img.decode().then(
+      () => ({ complete: img.complete, naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight }),
+      () => null,
+    );
+  });
+  expect(logoSize, "decoded logo image").not.toBeNull();
+  expect(logoSize!.complete, "logo image finished loading").toBe(true);
+  expect(logoSize!.naturalWidth, "logo naturalWidth").toBeGreaterThan(0);
+  expect(logoSize!.naturalHeight, "logo naturalHeight").toBeGreaterThan(0);
+
+  await expect(page.locator("h1"), "single <h1> on the missing page").toHaveCount(1);
+  await expect(page.locator("h2"), "two <h2>s on the missing page").toHaveCount(2);
+  await expect(page.getByRole("heading"), "headings on the missing page").toHaveCount(languages.length);
+
+  for (const { lang, htmlLang } of languages) {
+    const level = lang === "en" ? 1 : 2;
+    const title = getDictionary(lang).notFound.title;
+    const part = page.locator(`section[lang="${htmlLang}"]`);
+    const heading = part.locator(`h${level}`);
+    await expect(heading, `${htmlLang} heading level h${level}`).toHaveCount(1);
+    await expect(heading, `${htmlLang} heading text`).toHaveText(title);
+    await expect(heading, `${htmlLang} heading is visible`).toBeVisible();
+    await expect(part.getByRole("heading", { level, name: title, exact: true })).toBeVisible();
+  }
+
+  const logoBox = await logo.boundingBox();
+  expect(logoBox, "logo bounding box at 320px").not.toBeNull();
+  expect(logoBox!.width, "logo rendered width at 320px").toBeGreaterThan(0);
+  expect(logoBox!.height, "logo rendered height at 320px").toBeGreaterThan(0);
+  expect(logoBox!.x, "logo left edge at 320px").toBeGreaterThanOrEqual(0);
+  expect(logoBox!.x + logoBox!.width, "logo right edge at 320px").toBeLessThanOrEqual(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), "page width at 320px").toBeLessThanOrEqual(320);
+});
 
 test("/ goes to /en", async ({ page }) => {
   const { redirects } = JSON.parse(readFileSync("vercel.json", "utf8"));
