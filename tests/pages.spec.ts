@@ -112,6 +112,29 @@ for (const { lang, htmlLang } of languages) {
       }
     });
 
+    test(`${address} tags each language link in both language menus`, async ({ page }) => {
+      await page.goto(address);
+      const expected = languages.map(({ lang: target, htmlLang: targetHtmlLang }) => ({
+        text: localeLabel[target],
+        href: `/${target}${path}`,
+        lang: targetHtmlLang,
+        hreflang: targetHtmlLang,
+      }));
+      for (const area of ["banner", "contentinfo"] as const) {
+        const menu = page.getByRole(area).getByRole("navigation", { name: t.ui.language, exact: true });
+        await expect(menu, `language menu in the ${area}`).toHaveCount(1);
+        const links = await menu.getByRole("link").evaluateAll((anchors) =>
+          anchors.map((a) => ({
+            text: (a.textContent ?? "").trim(),
+            href: a.getAttribute("href"),
+            lang: a.getAttribute("lang"),
+            hreflang: a.getAttribute("hreflang"),
+          })),
+        );
+        expect(links, `language links in the ${area}`).toEqual(expected);
+      }
+    });
+
     test(`${address} gives search engines the right addresses`, async ({ page }) => {
       await page.goto(address);
       const canonical = await page.locator("link[rel=canonical]").evaluateAll((links) => links.map((l) => l.getAttribute("href")));
