@@ -12,6 +12,13 @@ const shared: Field[] = [
   { name: "phone", label: (t) => t.form.phone, value: "000-000-0000" },
 ];
 
+const contactAutofill = [
+  { name: "company", autocomplete: "organization" },
+  { name: "contact_name", autocomplete: "name" },
+  { name: "email", autocomplete: "email" },
+  { name: "phone", autocomplete: "tel" },
+] as const;
+
 const forms = [
   {
     path: "/quote",
@@ -74,6 +81,21 @@ for (const { lang } of languages) {
       await expect(trap, "the spam trap must not be visible").toBeHidden();
       await expect(trap, "Tab must skip the spam trap").toHaveAttribute("tabindex", "-1");
       await expect(trap, "autofill must skip the spam trap").toHaveAttribute("autocomplete", "off");
+    });
+
+    test(`${address} form helps browsers autofill contact details`, async ({ page }) => {
+      await page.goto(address);
+      for (const { name, autocomplete } of contactAutofill) {
+        const field = page.locator(`form [name=${name}]`);
+        await expect(field, `${name} should declare autocomplete="${autocomplete}"`).toHaveAttribute(
+          "autocomplete",
+          autocomplete,
+        );
+      }
+      await expect(page.locator("form [name=phone]"), 'phone should use type="tel" for numeric keypads').toHaveAttribute(
+        "type",
+        "tel",
+      );
     });
 
     test(`${address} form needs every required field`, async ({ page, baseURL, sent }) => {
