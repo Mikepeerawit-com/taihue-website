@@ -21,6 +21,10 @@ async function expectTargetExists(page: Page, request: APIRequestContext, url: U
   expect.soft(found, `anchor in link to ${url.href}`).toBe(true);
 }
 
+function escapeRegExp(text: string) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 for (const { lang, htmlLang } of languages) {
   const t = getDictionary(lang);
 
@@ -372,6 +376,24 @@ for (const { lang, htmlLang } of languages) {
         await expect(page.getByRole("contentinfo")).toContainText(`© ${year} ${t.companyName}`);
       }
     }
+  });
+
+  test.describe(`/${lang} without scripts`, () => {
+    test.use({ javaScriptEnabled: false });
+
+    test(`pages show the footer copyright year, company name and rights text`, async ({ page }) => {
+      expect(t.companyName, "company name").toMatch(/\S/);
+      expect(t.footer.rights, "footer rights text").toMatch(/\S/);
+      const copyright = new RegExp(`© \\d{4} ${escapeRegExp(t.companyName)} ${escapeRegExp(t.footer.rights)}`);
+
+      for (const { path } of pages) {
+        const response = await page.goto(`/${lang}${path}`);
+        expect(response?.status(), `/${lang}${path} opens`).toBe(200);
+        const footer = page.getByRole("contentinfo");
+        await expect(footer, `footer on /${lang}${path}`).toBeVisible();
+        await expect(footer, `footer copyright on /${lang}${path}`).toContainText(copyright, { useInnerText: true });
+      }
+    });
   });
 
   test(`/${lang} pages name both language menus in their own language`, async ({ page }) => {
