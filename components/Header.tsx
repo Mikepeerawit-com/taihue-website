@@ -1,6 +1,7 @@
 import { contactEmail, localeLabel, locales, type Dictionary, type Locale } from "@/lib/i18n";
 import CurrentYear from "./CurrentYear";
 import MobileMenu from "./MobileMenu";
+import { keepWords } from "./ui";
 
 export function LangSwitcher({ lang, label, suffix = "", dark = false }: { lang: Locale; label: string; suffix?: string; dark?: boolean }) {
   return (
@@ -97,7 +98,7 @@ export function Footer({ lang, t, path = "" }: { lang: Locale; t: Dictionary; pa
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-white.png" alt="Taihue" width={640} height={386} className="h-14 w-auto" loading="lazy" />
           <p className="mt-4 font-semibold text-white">{t.companyName}</p>
-          <p className="mt-2 max-w-sm text-sm text-slate-400">{t.footer.tagline}</p>
+          <p className="mt-2 max-w-sm text-sm text-slate-400">{keepWords(t.footer.tagline)}</p>
         </div>
         <nav className="md:col-span-3" aria-label={t.ui.explore}>
           <p className={head}>{t.ui.explore}</p>
@@ -105,7 +106,7 @@ export function Footer({ lang, t, path = "" }: { lang: Locale; t: Dictionary; pa
             {links.map(([href, label]) => (
               <li key={href}>
                 <a href={href} className="inline-flex min-h-11 min-w-11 items-center transition-colors hover:text-white">
-                  {label}
+                  <span>{keepWords(label)}</span>
                 </a>
               </li>
             ))}
@@ -121,7 +122,7 @@ export function Footer({ lang, t, path = "" }: { lang: Locale; t: Dictionary; pa
               {t.hero.primary}
             </a>
             <a href={`/${lang}/suppliers`} className="rounded-lg border border-white/20 px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-white/10">
-              {t.hero.secondary}
+              {keepWords(t.hero.secondary)}
             </a>
           </div>
           <p className={`mt-7 ${head}`}>{t.ui.language}</p>

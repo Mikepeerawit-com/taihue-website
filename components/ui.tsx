@@ -66,8 +66,8 @@ export function Steps({ title, lead, steps }: { title: string; lead?: string; st
                 {i + 1}
               </span>
               <div className="lg:mt-6 lg:px-2">
-                <h3 className="text-xl font-semibold">{s.title}</h3>
-                <p className="mt-2 text-slate-300">{s.desc}</p>
+                <h3 className="text-xl font-semibold">{keepWords(s.title)}</h3>
+                <p className="mt-2 text-slate-300">{keepWords(s.desc)}</p>
               </div>
             </li>
           ))}
@@ -103,7 +103,7 @@ export function PageHero({ eyebrow, title, lead, cta, href, src, alt }: { eyebro
       <img src={src} alt={alt} width={1200} height={900} fetchPriority="high" decoding="async" className="absolute inset-0 -z-20 h-full w-full object-cover" />
       <div className="absolute inset-0 -z-10 bg-slate-950/75" aria-hidden="true" />
       <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
-        <p className="fade-up text-sm font-semibold tracking-wider text-brand-200 uppercase">{eyebrow}</p>
+        <p className="fade-up text-sm font-semibold tracking-wider text-brand-200 uppercase">{keepWords(eyebrow)}</p>
         <h1 className="fade-up mt-6 max-w-3xl text-4xl leading-tight font-bold tracking-tight text-balance sm:text-5xl sm:leading-tight" style={{ "--d": "80ms" } as React.CSSProperties}>
           {keepWords(title)}
         </h1>
@@ -143,8 +143,8 @@ export function PlainList({ items, cols = 2 }: { items: { title: string; desc: s
     <dl className={`mt-12 grid gap-x-12 border-t border-slate-200 ${cols === 3 ? "md:grid-cols-3" : "sm:grid-cols-2"}`}>
       {items.map((s) => (
         <div key={s.title} className="border-b border-slate-200 py-5">
-          <dt className="text-lg font-semibold text-slate-900">{s.title}</dt>
-          <dd className="mt-1 text-slate-600">{s.desc}</dd>
+          <dt className="text-lg font-semibold text-slate-900">{keepWords(s.title)}</dt>
+          <dd className="mt-1 text-slate-600">{keepWords(s.desc)}</dd>
         </div>
       ))}
     </dl>
@@ -157,8 +157,8 @@ export function TextList({ items }: { items: { title: string; desc: string }[] }
     <ul className="space-y-8">
       {items.map((w) => (
         <li key={w.title} className="reveal border-l-2 border-brand-600 pl-5">
-          <h3 className="text-xl font-semibold text-slate-900">{w.title}</h3>
-          <p className="mt-2 text-slate-600">{w.desc}</p>
+          <h3 className="text-xl font-semibold text-slate-900">{keepWords(w.title)}</h3>
+          <p className="mt-2 text-slate-600">{keepWords(w.desc)}</p>
         </li>
       ))}
     </ul>
