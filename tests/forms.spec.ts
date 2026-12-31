@@ -263,5 +263,26 @@ for (const { lang } of languages) {
       const byName = (a: unknown[], b: unknown[]) => String(a[0]).localeCompare(String(b[0]));
       expect(entries.sort(byName)).toEqual(expected.sort(byName));
     });
+
+    test(`${address} file picker is easy to tap on phones`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto(address);
+      await page.evaluate(() => document.fonts.ready);
+
+      const picker = page.locator('form input[name="attachment"]');
+
+      for (const width of [320, 360, 390, 430]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect(picker, `file picker at ${width}px`).toBeVisible();
+        await picker.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+
+        const box = await picker.boundingBox();
+        expect(box, `file picker box at ${width}px`).not.toBeNull();
+        expect(box!.height, `file picker height at ${width}px`).toBeGreaterThanOrEqual(44);
+        expect(box!.x, `file picker left edge at ${width}px`).toBeGreaterThanOrEqual(0);
+        expect(box!.x + box!.width, `file picker right edge at ${width}px`).toBeLessThanOrEqual(width);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), `page width at ${width}px`).toBeLessThanOrEqual(width);
+      }
+    });
   }
 }
