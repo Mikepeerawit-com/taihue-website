@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from "@playwright/test";
-import { getDictionary, localeLabel, type Dictionary } from "@/lib/i18n";
+import { getDictionary, localeLabel, type Dictionary, type Locale } from "@/lib/i18n";
 import { CONTACT_EMAIL, expect, languages, LIVE_SITE, OUTSIDE_LINKS, pages, test } from "./fixtures";
 
 const photoKeyBySrc = new Map<string, keyof Dictionary["photos"]>([
@@ -8,6 +8,9 @@ const photoKeyBySrc = new Map<string, keyof Dictionary["photos"]>([
   ["/images/racking-installation.webp", "install"],
   ["/images/racking-materials.webp", "materials"],
 ]);
+
+// Written out here, not imported from lib/, so an accidental change on the site is caught.
+const expectedOgLocale: Record<Locale, string> = { en: "en_US", th: "th_TH", zh: "zh_CN" };
 
 /** Checks that an address opens and, if it has an #anchor, that the anchor is on that page. */
 async function expectTargetExists(page: Page, request: APIRequestContext, url: URL) {
@@ -207,19 +210,44 @@ for (const { lang, htmlLang } of languages) {
         await page.goto(address);
         const content = (tag: string) => page.locator(`meta[${tag}]`).evaluateAll((tags) => tags.map((m) => m.getAttribute("content") ?? ""));
 
-        expect(await content('property="og:title"'), "the shared title").toEqual([await page.title()]);
+        const pageTitle = await page.title();
+        expect(pageTitle, "this page's title").toMatch(/\S/);
+        expect(await content('property="og:title"'), "the shared title").toEqual([pageTitle]);
         const text = description?.(t) ?? "";
         expect(text, "this page's description in tests/fixtures.ts").toMatch(/\S/);
         expect(await content('name="description"'), "the text for search engines").toEqual([text]);
         expect(await content('property="og:description"'), "the shared text").toEqual([text]);
         expect(await content('property="og:url"'), "the shared address").toEqual([`${LIVE_SITE}${address}`]);
+        expect(await content('property="og:locale"'), "the shared language").toEqual([expectedOgLocale[lang]]);
+        const otherLocales = languages
+          .filter((other) => other.lang !== lang)
+          .map((other) => expectedOgLocale[other.lang])
+          .sort();
+        expect((await content('property="og:locale:alternate"')).sort(), "the other shared languages").toEqual(otherLocales);
+
+        expect(await content('name="twitter:card"'), "the X card style").toEqual(["summary_large_image"]);
+        expect(await content('name="twitter:title"'), "the shared title on X").toEqual([pageTitle]);
+        expect(await content('name="twitter:description"'), "the shared text on X").toEqual([text]);
 
         const picture = `${LIVE_SITE}/og.png`;
         expect(await content('property="og:image"'), "the shared picture").toEqual([picture]);
+        expect(await content('property="og:image:width"'), "the shared picture's width").toEqual(["1200"]);
+        expect(await content('property="og:image:height"'), "the shared picture's height").toEqual(["630"]);
         expect(await content('name="twitter:image"'), "the shared picture on X").toEqual([picture]);
-        const response = await request.get(new URL(picture).pathname);
+        const picturePath = new URL(picture).pathname;
+        const response = await request.get(picturePath);
         expect(response.status(), "the picture opens").toBe(200);
         expect(response.headers()["content-type"], "the picture's type").toBe("image/png");
+        // The type comes from the file's name, so also check that the browser decodes it at 1200x630.
+        const size = await page.evaluate(async (src) => {
+          const image = new Image();
+          image.src = src;
+          return image.decode().then(
+            () => ({ width: image.naturalWidth, height: image.naturalHeight }),
+            () => null,
+          );
+        }, picturePath);
+        expect(size, "the picture's decoded size").toEqual({ width: 1200, height: 630 });
       });
 
       test(`${address} shows its content with animations on`, async ({ page }) => {
