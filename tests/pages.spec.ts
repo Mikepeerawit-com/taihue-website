@@ -804,6 +804,120 @@ for (const { lang, htmlLang } of languages) {
     });
   }
 
+  for (const { path } of pages.filter((p) => p.public)) {
+    test(`/${lang}${path} laptop header shows the desktop menu on one row and hides the phone menu`, async ({ page }) => {
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await page.goto(`/${lang}${path}`);
+      await page.evaluate(() => document.fonts.ready);
+
+      const banner = page.getByRole("banner");
+      const mainMenu = banner.getByRole("navigation", { name: t.ui.menu, exact: true });
+      const langMenu = banner.getByRole("navigation", { name: t.ui.language, exact: true });
+      const logo = banner.getByRole("link", { name: "Taihue", exact: true });
+      const menuButton = banner.getByRole("button", { name: t.ui.menu, exact: true });
+      const tabletQuoteCta = banner.locator(`a[href="/${lang}/quote"]:not(nav a)`);
+      const expectedLinks = [
+        [t.nav.home, `/${lang}`],
+        [t.nav.services, `/${lang}#services`],
+        [t.nav.quote, `/${lang}/quote`],
+        [t.nav.contact, `/${lang}${path}#contact`],
+      ] as const;
+
+      for (const [width, height] of [
+        [1024, 768],
+        [1280, 720],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+
+        await expect(mainMenu, `desktop menu at ${width}x${height}`).toBeVisible();
+        await expect(menuButton, `phone menu button at ${width}x${height}`).toBeHidden();
+        await expect(tabletQuoteCta, `tablet quote CTA at ${width}x${height}`).toBeHidden();
+        await expect(banner.getByRole("link", { name: t.nav.quote, exact: true }), `visible quote links by role at ${width}x${height}`).toHaveCount(1);
+        await expect(
+          banner.locator(`a[href="/${lang}/quote"]`).filter({ visible: true }),
+          `visible quote links in banner at ${width}x${height}`,
+        ).toHaveCount(1);
+
+        const navLinks = mainMenu.getByRole("link");
+        await expect(navLinks, `desktop menu links at ${width}x${height}`).toHaveCount(expectedLinks.length);
+        for (const [label, href] of expectedLinks) {
+          const link = mainMenu.getByRole("link", { name: label, exact: true });
+          await expect(link, `desktop menu link "${label}" at ${width}x${height}`).toBeVisible();
+          await expect(link, `desktop menu link "${label}" address at ${width}x${height}`).toHaveAttribute("href", href);
+        }
+
+        const bannerBox = await banner.boundingBox();
+        const logoBox = await logo.boundingBox();
+        const navBox = await mainMenu.boundingBox();
+        const langBox = await langMenu.boundingBox();
+        expect(bannerBox && logoBox && navBox && langBox, `visible header parts at ${width}x${height}`).toBeTruthy();
+
+        for (const [name, box] of [
+          ["logo", logoBox!],
+          ["desktop menu", navBox!],
+          ["language menu", langBox!],
+        ] as const) {
+          expect(box.x, `${name} left edge at ${width}x${height}`).toBeGreaterThanOrEqual(0);
+          expect(box.x + box.width, `${name} right edge at ${width}x${height}`).toBeLessThanOrEqual(width);
+          expect(box.y, `${name} top edge at ${width}x${height}`).toBeGreaterThanOrEqual(bannerBox!.y);
+          expect(box.y + box.height, `${name} bottom edge at ${width}x${height}`).toBeLessThanOrEqual(bannerBox!.y + bannerBox!.height);
+        }
+        expect(logoBox!.x + logoBox!.width, `logo sits left of desktop menu at ${width}x${height}`).toBeLessThanOrEqual(navBox!.x);
+        expect(navBox!.x + navBox!.width, `desktop menu sits left of language menu at ${width}x${height}`).toBeLessThanOrEqual(langBox!.x);
+
+        const linkMetrics = await navLinks.evaluateAll((anchors) =>
+          anchors.map((a) => {
+            const rect = a.getBoundingClientRect();
+            const style = getComputedStyle(a);
+            const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5;
+            const contentHeight =
+              rect.height -
+              parseFloat(style.paddingTop) -
+              parseFloat(style.paddingBottom) -
+              parseFloat(style.borderTopWidth) -
+              parseFloat(style.borderBottomWidth);
+            return {
+              label: (a.textContent ?? "").trim(),
+              left: rect.left,
+              right: rect.right,
+              top: rect.top,
+              bottom: rect.bottom,
+              width: rect.width,
+              height: rect.height,
+              centerY: rect.top + rect.height / 2,
+              lines: contentHeight / lineHeight,
+            };
+          }),
+        );
+
+        expect(linkMetrics, `desktop nav link count at ${width}x${height}`).toHaveLength(expectedLinks.length);
+        const centers = linkMetrics.map((link) => link.centerY);
+        expect(Math.max(...centers) - Math.min(...centers), `desktop nav links share one row at ${width}x${height}`).toBeLessThanOrEqual(2);
+
+        for (const link of linkMetrics) {
+          expect(link.width, `desktop nav link "${link.label}" width at ${width}x${height}`).toBeGreaterThan(0);
+          expect(link.height, `desktop nav link "${link.label}" height at ${width}x${height}`).toBeGreaterThan(0);
+          expect(link.lines, `desktop nav link "${link.label}" stays on one line at ${width}x${height}`).toBeLessThan(1.5);
+          expect(link.left, `desktop nav link "${link.label}" left edge at ${width}x${height}`).toBeGreaterThanOrEqual(0);
+          expect(link.right, `desktop nav link "${link.label}" right edge at ${width}x${height}`).toBeLessThanOrEqual(width);
+          expect(link.top, `desktop nav link "${link.label}" top edge fits inside header at ${width}x${height}`).toBeGreaterThanOrEqual(bannerBox!.y);
+          expect(link.bottom, `desktop nav link "${link.label}" bottom edge fits inside header at ${width}x${height}`).toBeLessThanOrEqual(
+            bannerBox!.y + bannerBox!.height,
+          );
+        }
+
+        for (let i = 0; i < linkMetrics.length - 1; i++) {
+          const current = linkMetrics[i];
+          const next = linkMetrics[i + 1];
+          expect(current.left, `"${current.label}" sits left of "${next.label}" at ${width}x${height}`).toBeLessThan(next.left);
+          expect(current.right, `"${current.label}" does not overlap "${next.label}" at ${width}x${height}`).toBeLessThanOrEqual(next.left);
+        }
+
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), `page width at ${width}x${height}`).toBeLessThanOrEqual(width);
+      }
+    });
+  }
+
   for (const [width, height] of [
     [640, 900],
     [768, 1024],
