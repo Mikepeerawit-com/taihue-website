@@ -834,7 +834,7 @@ for (const { lang, htmlLang } of languages) {
         await expect(tabletQuoteCta, `tablet quote CTA at ${width}x${height}`).toBeHidden();
         await expect(banner.getByRole("link", { name: t.nav.quote, exact: true }), `visible quote links by role at ${width}x${height}`).toHaveCount(1);
         await expect(
-          banner.locator(`a[href="/${lang}/quote"]`).filter({ visible: true }),
+          banner.locator(`a[href="/${lang}/quote"]:not([hreflang])`).filter({ visible: true }),
           `visible quote links in banner at ${width}x${height}`,
         ).toHaveCount(1);
 
