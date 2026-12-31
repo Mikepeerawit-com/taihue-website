@@ -25,6 +25,7 @@ const forms = [
     type: "Quote request",
     subject: (t: Text) => t.quote.subject,
     submit: (t: Text) => t.quote.submit,
+    fileLabel: (t: Text) => t.quote.file,
     required: [...shared, { name: "items", label: (t: Text) => t.quote.items, value: "Test item, 1 piece\nทดสอบ 测试" }],
   },
   {
@@ -32,6 +33,7 @@ const forms = [
     type: "Supplier sign-up",
     subject: (t: Text) => t.supplier.subject,
     submit: (t: Text) => t.supplier.submit,
+    fileLabel: (t: Text) => t.supplier.file,
     required: [
       ...shared,
       { name: "product_categories", label: (t: Text) => t.supplier.categories, value: "Test category ทดสอบ 测试" },
@@ -126,6 +128,20 @@ for (const { lang } of languages) {
       await expect(email, "a bad email should block sending").toBeFocused();
       expect(await email.evaluate((el: HTMLInputElement) => el.validity.typeMismatch)).toBe(true);
       expect(sent).toHaveLength(0);
+    });
+
+    test(`${address} form labels the file upload as optional with its format and 5 MB limit`, async ({ page }) => {
+      await page.goto(address);
+      const field = page.locator("form label", { has: page.locator("[name=attachment]") });
+      const picker = field.locator("[name=attachment]");
+      await expect(field).toBeVisible();
+      await expect(picker).toBeVisible();
+      await expect(picker).not.toHaveAttribute("required");
+      await expect(field).toContainText(form.fileLabel(t), { useInnerText: true });
+      await expect(field).toContainText(`(${t.form.optional})`, { useInnerText: true });
+      await expect(field).toContainText(t.form.fileHint, { useInnerText: true });
+      await expect(field).toContainText("5 MB", { useInnerText: true });
+      await expect(field).not.toContainText("*", { useInnerText: true });
     });
 
     test(`${address} form refuses a file over 5 MB`, async ({ page, baseURL, sent }) => {
