@@ -1212,6 +1212,26 @@ for (const { lang, htmlLang } of languages) {
     await expect(button).toHaveAttribute("aria-expanded", "false");
   });
 
+  test(`/${lang} phone menu scrolls to its quote button on a phone held sideways`, async ({ page }) => {
+    await page.setViewportSize({ width: 568, height: 280 });
+    await page.goto(`/${lang}`);
+    const button = page.getByRole("button", { name: t.ui.menu, exact: true });
+    const menu = page.locator("#mobile-menu");
+    // The button only reacts once the page's script has started, so press until it does.
+    await expect(async () => {
+      if ((await button.getAttribute("aria-expanded")) === "false") await button.click();
+      await expect(menu).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 5_000 });
+
+    // Scroll as a visitor does, over the menu; Playwright's own click would scroll in ways a finger can't.
+    await page.mouse.move(284, 150);
+    await page.mouse.wheel(0, 400);
+    const quote = menu.getByRole("link", { name: t.nav.quote, exact: true });
+    await expect(quote, "the whole quote button is on the screen").toBeInViewport({ ratio: 1 });
+    await quote.click();
+    await expect(page).toHaveURL(`/${lang}/quote`);
+  });
+
   test(`/${lang}/quote phone menu closes with Escape`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(`/${lang}/quote`);
