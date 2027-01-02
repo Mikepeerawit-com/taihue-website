@@ -1557,3 +1557,37 @@ for (const path of ["", "/quote", "/suppliers"]) {
     });
   }
 }
+
+test("/th/quote keeps the document names beside the form on one line", async ({ page }) => {
+  // Written out here, not imported from lib/, so an accidental change on the site is caught.
+  const names = ["ใบเสนอราคา", "ใบกำกับภาษี", "ใบส่งของ", "ใบเสร็จรับเงิน"];
+  for (const width of [320, 360, 390, 430, 1024]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/th/quote");
+    await page.evaluate(() => document.fonts.ready);
+    const lines = await page.locator("#form li", { hasText: names[0] }).evaluate((row, names) => {
+      // A name may sit in its own inline element, so look through the joined text of the row.
+      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+      const letters: { node: Node; offset: number }[] = [];
+      let text = "";
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const data = node.textContent ?? "";
+        for (let offset = 0; offset < data.length; offset++) letters.push({ node, offset });
+        text += data;
+      }
+      return names.map((name) => {
+        const at = text.indexOf(name);
+        if (at < 0) return { name, lines: 0 };
+        const first = letters[at]!;
+        const last = letters[at + name.length - 1]!;
+        const range = document.createRange();
+        range.setStart(first.node, first.offset);
+        range.setEnd(last.node, last.offset + 1);
+        const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
+        return { name, lines: new Set(rects.map((rect) => Math.round(rect.top))).size };
+      });
+    }, names);
+    expect.soft(lines, `lines per name at ${width}px`).toEqual(names.map((name) => ({ name, lines: 1 })));
+    expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), `page width at ${width}px`).toBeLessThanOrEqual(width);
+  }
+});
