@@ -88,7 +88,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
 
         <section id="how" className="bg-slate-900 py-20 text-white md:py-[clamp(5rem,10vw,8.5rem)]">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <h2 className="type-heading">{t.how.title}</h2>
+            <h2 className="type-heading">{keepWords(t.how.title)}</h2>
             <ol
               className="rail mt-9 grid gap-10 md:mt-[clamp(2.25rem,5vw,4rem)] md:auto-cols-fr md:gap-7"
               style={{ "--steps": t.how.steps.length } as React.CSSProperties}
