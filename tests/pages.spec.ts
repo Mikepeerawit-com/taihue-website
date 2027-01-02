@@ -37,11 +37,32 @@ async function tabTo(page: Page, target: Locator, maxTabs = 30) {
   await expect(target, "reached by keyboard Tab").toBeFocused();
 }
 
+/** What a visitor sees of each part: an animated part must end up looking like it does without animations. */
+function looks(parts: Locator) {
+  return parts.evaluateAll((elements) => {
+    const canvas = document.createElement("canvas");
+    const pen = canvas.getContext("2d", { willReadFrequently: true })!;
+    // The same colour can be written in several ways, so compare what is painted.
+    const paint = (color: string) => {
+      pen.clearRect(0, 0, 1, 1);
+      pen.fillStyle = color;
+      pen.fillRect(0, 0, 1, 1);
+      return [...pen.getImageData(0, 0, 1, 1).data].join(" ");
+    };
+    return elements.map((el) => {
+      const { color, backgroundColor, opacity } = getComputedStyle(el);
+      return { text: paint(color), background: paint(backgroundColor), opacity };
+    });
+  });
+}
+
 for (const { lang, htmlLang } of languages) {
   const t = getDictionary(lang);
 
   for (const { path, public: isPublic, title, heading, description } of pages) {
     const address = `/${lang}${path}`;
+    // The home page lights up its list and steps on scroll; the other pages fade their parts in.
+    const animatedParts = path === "" ? ".light-up, .rail-number" : ".fade-up, .reveal";
 
     test(`${address} opens with its title, heading and images`, async ({ page }) => {
       const response = await page.goto(address);
@@ -260,13 +281,15 @@ for (const { lang, htmlLang } of languages) {
       });
 
       test(`${address} shows its content with animations on`, async ({ page }) => {
-        await page.emulateMedia({ reducedMotion: "no-preference" }); // the other tests run with animations off
         await page.goto(address);
-        const animated = page.locator(".fade-up, .reveal");
-        expect(await animated.count(), "animated parts of the page").toBeGreaterThan(0);
+        const animated = page.locator(animatedParts);
+        const finished = await looks(animated);
+        expect(finished.length, "animated parts of the page").toBeGreaterThan(0);
+        await page.emulateMedia({ reducedMotion: "no-preference" }); // the other tests run with animations off
         for (const [i, part] of (await animated.all()).entries()) {
-          await part.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-          expect(await part.evaluate((el) => getComputedStyle(el).animationName), `animation of part ${i + 1}`).toBe("fade-up");
+          await part.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+          expect(await part.evaluate((el) => getComputedStyle(el).animationName), `animation of part ${i + 1}`).not.toBe("none");
+          await expect.poll(() => looks(part), { message: `animated part ${i + 1}` }).toEqual([finished[i]]);
           await expect(part, `animated part ${i + 1}`).toHaveCSS("opacity", "1");
         }
       });
@@ -275,24 +298,24 @@ for (const { lang, htmlLang } of languages) {
         await page.emulateMedia({ reducedMotion: "reduce" });
         await page.goto(address);
         await expect(page.locator("html"), "scroll behavior").toHaveCSS("scroll-behavior", "auto");
-        expect(await page.locator(".fade-up").count(), "hero parts that fade in").toBeGreaterThan(0);
-        expect(await page.locator(".reveal").count(), "parts that fade in on scroll").toBeGreaterThan(0);
-        const parts = page.locator(".fade-up, .reveal");
+        for (const selector of animatedParts.split(", ")) {
+          expect(await page.locator(selector).count(), `parts with ${selector}`).toBeGreaterThan(0);
+        }
+        const parts = page.locator(`${animatedParts}, .drift img`);
         for (const [i, part] of (await parts.all()).entries()) {
           await expect(part, `animation of part ${i + 1}`).toHaveCSS("animation-name", "none");
           await expect(part, `opacity of part ${i + 1}`).toHaveCSS("opacity", "1");
         }
+        if (path === "") await expect(page.locator("main canvas"), "the camera walk over the top photo").toBeHidden();
       });
 
       test(`${address} prints every part without scrolling first`, async ({ page }) => {
-        await page.emulateMedia({ reducedMotion: "no-preference" }); // the other tests run with animations off
         await page.goto(address);
-        await page.emulateMedia({ media: "print" });
-        const parts = page.locator(".reveal");
-        expect(await parts.count(), "parts that fade in on scroll").toBeGreaterThan(0);
-        for (const [i, part] of (await parts.all()).entries()) {
-          await expect.soft(part, `printed part ${i + 1}`).toHaveCSS("opacity", "1", { timeout: 1_000 });
-        }
+        const parts = page.locator(path === "" ? animatedParts : ".reveal");
+        const finished = await looks(parts);
+        expect(finished.length, "parts that change on scroll").toBeGreaterThan(0);
+        await page.emulateMedia({ reducedMotion: "no-preference", media: "print" }); // the other tests run with animations off
+        await expect.poll(() => looks(parts), { message: "printed parts", timeout: 2_000 }).toEqual(finished);
       });
 
       test(`${address} keeps the header pinned and on top while scrolling`, async ({ page }) => {
