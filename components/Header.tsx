@@ -7,7 +7,7 @@ export function LangSwitcher({ lang, label, suffix = "", dark = false }: { lang:
   return (
     <nav
       aria-label={label}
-      className={`flex items-center rounded-full border p-0.5 text-sm ${dark ? "border-white/15 bg-white/5" : "border-slate-200 bg-white/80"}`}
+      className={`flex items-center rounded-full border p-0.5 text-sm ${dark ? "border-white/20" : "border-slate-200"}`}
     >
       {locales.map((l) => (
         <a
@@ -16,11 +16,9 @@ export function LangSwitcher({ lang, label, suffix = "", dark = false }: { lang:
           hrefLang={l === "zh" ? "zh-Hans" : l}
           lang={l === "zh" ? "zh-Hans" : l}
           aria-current={l === lang ? "page" : undefined}
-          className={
-            l === lang
-              ? "rounded-full bg-brand-600 px-2.5 py-1 max-[360px]:px-1.5 font-semibold whitespace-nowrap text-white"
-              : `rounded-full px-2.5 py-1 max-[360px]:px-1.5 whitespace-nowrap transition-colors ${dark ? "text-slate-300 hover:text-white" : "text-slate-600 hover:text-brand-700"}`
-          }
+          className={`flex min-w-11 items-center justify-center rounded-full px-2.5 py-[9px] whitespace-nowrap max-[360px]:min-w-0 max-[360px]:px-1.5 ${
+            l === lang ? "bg-brand-600 font-semibold text-white" : `transition-colors ${dark ? "text-slate-300 hover:text-white" : "text-slate-600 hover:text-brand-700"}`
+          }`}
         >
           {localeLabel[l]}
         </a>
@@ -45,39 +43,38 @@ export default function Header({ lang, t, path = "", minimal = false }: { lang: 
   const links = navLinks(lang, t, path, true);
   const current = `/${lang}${path}`;
   const quoteHref = `/${lang}/quote`;
-  const cta = "rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-600/30 transition hover:-translate-y-0.5 hover:bg-brand-700";
+  const cta = "items-center rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-brand-700";
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white">
-      <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 max-[360px]:gap-1 max-[360px]:px-3 sm:px-6">
+    <header className="sticky top-0 z-40 bg-white shadow-[0_1px_0_var(--color-slate-200)] forced-colors:border-b">
+      <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 max-[360px]:gap-1 max-[360px]:px-3 sm:px-6">
         <a href={`/${lang}`} className="flex min-h-11 shrink-0 items-center gap-2.5" aria-label="Taihue">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-red.png" alt="" width={640} height={390} className="h-9 w-auto" />
           <span className="text-lg font-bold tracking-tight text-slate-900">Taihue</span>
         </a>
         {!minimal && (
-          <nav aria-label={t.ui.menu} className="hidden items-center gap-7 text-sm font-medium text-slate-700 lg:flex">
-            {links.map(([href, label]) =>
-              href === quoteHref ? (
-                <a key={href} href={href} aria-current={href === current ? "page" : undefined} className={cta}>
-                  {label}
-                </a>
-              ) : (
+          <nav aria-label={t.ui.menu} className="ml-auto mr-4 hidden items-center gap-7 text-sm font-medium text-slate-700 lg:flex">
+            {links
+              .filter(([href]) => href !== quoteHref)
+              .map(([href, label]) => (
                 <a
                   key={href}
                   href={href}
                   aria-current={href === current ? "page" : undefined}
-                  className={`relative py-1 transition-colors after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:rounded-full after:bg-brand-600 after:transition-transform hover:text-brand-700 hover:after:scale-x-100 ${href === current ? "text-brand-700 after:scale-x-100" : "after:scale-x-0"}`}
+                  className="py-3 whitespace-nowrap transition-colors hover:text-brand-700 aria-[current]:text-brand-700"
                 >
                   {label}
                 </a>
-              ),
-            )}
+              ))}
+            <a href={quoteHref} aria-current={quoteHref === current ? "page" : undefined} className={`inline-flex ${cta}`}>
+              {t.nav.quote}
+            </a>
           </nav>
         )}
         <div className="flex items-center gap-1.5 sm:gap-3">
           <LangSwitcher lang={lang} label={t.ui.language} suffix={path} />
           {!minimal && (
-            <a href={quoteHref} className={`hidden sm:inline-block lg:hidden ${cta}`}>
+            <a href={quoteHref} className={`hidden sm:inline-flex lg:hidden ${cta}`}>
               {t.nav.quote}
             </a>
           )}
@@ -90,7 +87,7 @@ export default function Header({ lang, t, path = "", minimal = false }: { lang: 
 
 export function Footer({ lang, t, path = "" }: { lang: Locale; t: Dictionary; path?: string }) {
   const links = navLinks(lang, t, path, true);
-  const head = "text-xs font-semibold tracking-widest text-slate-400 uppercase";
+  const head = "text-sm font-semibold text-slate-400";
   return (
     <footer className="bg-slate-950 text-slate-300">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-12">
@@ -118,10 +115,10 @@ export function Footer({ lang, t, path = "" }: { lang: Locale; t: Dictionary; pa
             {contactEmail}
           </a>
           <div className="mt-5 flex flex-col gap-2.5 sm:flex-row md:flex-col lg:flex-row">
-            <a href={`/${lang}/quote`} className="rounded-lg bg-brand-600 px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-brand-500">
+            <a href={`/${lang}/quote`} className="rounded-lg bg-brand-600 px-4 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-brand-700">
               {t.hero.primary}
             </a>
-            <a href={`/${lang}/suppliers`} className="rounded-lg border border-white/20 px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-white/10">
+            <a href={`/${lang}/suppliers`} className="rounded-lg border border-white/20 px-4 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-white/10">
               {keepWords(t.hero.secondary)}
             </a>
           </div>

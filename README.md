@@ -40,3 +40,5 @@ Both forms (quote request, supplier sign-up) post as `multipart/form-data` to `h
 ## Assets
 
 `public/logo-red.png`, `public/logo-white.png`, `public/logo.svg`, `public/og.png` (Open Graph image), `app/icon.png` and `app/apple-icon.png` (favicons made from the logo).
+
+The home page's top photo, `public/images/hero-warehouse.webp`, belongs together with `components/HeroScene.tsx`: the camera walk uses distances measured in this photo. Without scripts, WebGL or with reduced motion, visitors see the still photo. All other movement is CSS in `app/globals.css`.

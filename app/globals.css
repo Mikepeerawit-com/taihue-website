@@ -17,13 +17,64 @@
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;
     color: var(--color-ink);
+    /* Large type: Latin letters sit close together; Thai needs room for its vowel and tone marks. */
+    --large-tracking: -0.025em;
+    --large-leading: 1.2;
+    --heading-leading: 1.3;
   }
   html[lang="zh-Hans"] {
     font-family: var(--font-sc), var(--font-thai), ui-sans-serif, system-ui, sans-serif;
+    --large-tracking: 0em;
+    --large-leading: 1.35;
+    --heading-leading: 1.4;
+  }
+  html[lang="th"] {
+    --large-tracking: 0em;
+    --large-leading: 1.45;
+    --heading-leading: 1.5;
+  }
+  body {
+    line-height: 1.6;
+  }
+  html[lang="zh-Hans"] body {
+    line-height: 1.7;
   }
   html[lang="th"] body {
     line-height: 1.75;
   }
+  :focus-visible {
+    outline: 3px solid var(--color-brand-500);
+    outline-offset: 3px;
+  }
+  .on-red :focus-visible {
+    outline-color: white;
+  }
+}
+
+/* The type of the whole site: page titles, section titles, and the big list on the home page. */
+@utility type-title {
+  font-size: 2.0625rem;
+  font-weight: 700;
+  line-height: var(--large-leading);
+  letter-spacing: var(--large-tracking);
+  text-wrap: balance;
+  @variant md {
+    font-size: clamp(2.25rem, 4.4vw, 3.625rem);
+  }
+}
+
+@utility type-heading {
+  font-size: clamp(1.875rem, 2.9vw, 2.5rem);
+  font-weight: 700;
+  line-height: var(--heading-leading);
+  letter-spacing: var(--large-tracking);
+}
+
+@utility type-list {
+  font-size: clamp(2.0625rem, 5.7vw, 4.75rem);
+  font-weight: 700;
+  line-height: var(--large-leading);
+  letter-spacing: calc(var(--large-tracking) * 1.4);
 }
 
 @utility field {
@@ -56,6 +107,165 @@
       animation-timeline: view();
       animation-range: entry 0% entry 40%;
     }
+  }
+}
+
+/* Home page, top photo. The picture is placed exactly like the first frame of the camera walk that
+   HeroScene draws over it, so nothing jumps when the walk starts. 177.8 is the photo's width per 100 of height. */
+.scene {
+  container-type: size;
+}
+.scene img {
+  object-fit: cover;
+  object-position: min(0px, max(100cqw - 177.8cqh, 50cqw - 94.3cqh)) 50%;
+}
+@container (aspect-ratio < 1) {
+  .scene img {
+    object-position: min(0px, max(100cqw - 177.8cqh, 50cqw - 136cqh)) 50%;
+  }
+}
+
+/* Darkens the photo behind the text: from the left on computers, and on phones upwards from
+   the bottom, always reaching a little above the text, however long it is. */
+.shade {
+  background: #0206174d;
+}
+.shade-text::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -6rem -1.5rem -4rem;
+  background: linear-gradient(0deg, #020617eb, #020617b8 calc(100% - 6rem), transparent);
+}
+@media (width >= 48rem) {
+  .shade {
+    background: linear-gradient(90deg, #020617d9, #020617a6 max(55%, 54rem), #02061766);
+  }
+  .shade-text::before {
+    content: none;
+  }
+}
+
+/* Home page, photos in "What we handle": taller than their frame, so they can drift in it.
+   On phones the frame shows the full width of the 4:3 photos and most of their height. */
+.drift {
+  --tall: 1.15;
+  position: relative;
+  aspect-ratio: calc(4 / 3 * var(--tall));
+  overflow: clip;
+}
+.drift img {
+  position: absolute;
+  inset: 0 auto auto 0;
+  height: calc(100% * var(--tall));
+  transform: translateY(calc((1 / var(--tall) - 1) * 50%));
+}
+@media (width >= 48rem) {
+  .drift {
+    --tall: 1.3;
+    aspect-ratio: auto;
+  }
+}
+
+/* Home page, steps: one line from the first circle to the last, down on phones and across on computers. */
+.rail-line {
+  position: relative;
+  grid-area: 1 / 1 / var(--steps) / 2;
+  width: 2px;
+  margin: 1.75rem 0 -4.25rem calc(1.75rem - 1px);
+}
+.rail-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-brand-600);
+  transform-origin: 0 0;
+}
+.rail-step {
+  grid-area: var(--step) / 1;
+}
+@media (width >= 48rem) {
+  .rail-line {
+    grid-area: 1 / 1 / 2 / var(--steps);
+    width: auto;
+    height: 2px;
+    margin: calc(1.75rem - 1px) -3.5rem 0 1.75rem;
+  }
+  .rail-step {
+    grid-area: 1 / var(--step);
+  }
+}
+
+/* Home page, movement tied to scrolling. Without it (reduced motion, paper, or a browser without
+   scroll timelines) every part simply shows its finished state from the start. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .drift {
+      view-timeline: --drift;
+    }
+    .drift img {
+      animation: drift linear both;
+      animation-timeline: --drift;
+    }
+
+    /* A list title turns dark once it is a third of the way up the screen. */
+    .light-up {
+      animation: light-up linear both;
+      animation-timeline: view();
+      animation-range: cover 34vh cover 38vh;
+    }
+
+    /* The line fills and the circles light up while the steps come into view. All is red before the
+       last steps can be read, so it never looks like the status of an order. */
+    .rail {
+      view-timeline: --rail;
+    }
+    .rail-line::after {
+      animation: fill-down linear both;
+      animation-timeline: --rail;
+      animation-range: cover 2vh cover 13vh;
+    }
+    .rail-number {
+      --at: calc(2vh + 11vh * (var(--step) - 1) / (var(--steps) - 1));
+      animation: step-on linear both;
+      animation-timeline: --rail;
+      animation-range: cover var(--at) cover calc(var(--at) + 1vh);
+    }
+    @media (width >= 48rem) {
+      .rail-line::after {
+        animation-name: fill-across;
+      }
+    }
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(calc((1 / var(--tall) - 1) * 100%));
+  }
+}
+@keyframes light-up {
+  from {
+    color: var(--color-slate-300);
+  }
+}
+@keyframes fill-down {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes fill-across {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes step-on {
+  from {
+    color: var(--color-slate-400);
+    background-color: var(--color-slate-800);
   }
 }
 
