@@ -126,7 +126,7 @@ export function CheckList({ items, className = "" }: { items: string[]; classNam
       {items.map((p) => (
         <li key={p} className="flex items-start gap-3 text-slate-700">
           <Icon d={CHECK} className="mt-1 h-5 w-5 shrink-0 text-brand-600" />
-          {p}
+          <span>{keepWords(p)}</span>
         </li>
       ))}
     </ul>
