@@ -31,7 +31,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
           <HeroScene alt={t.photos.hero} />
           <div className="mx-auto w-full max-w-6xl px-4 pt-20 pb-16 sm:px-6 md:pb-28">
             <div className="shade-text relative isolate max-w-[50rem]">
-              <p className="text-sm font-semibold text-brand-200">{t.hero.eyebrow}</p>
+              <p className="font-semibold text-brand-50">{t.hero.eyebrow}</p>
               <h1 className="type-title mt-3 md:mt-4">{keepWords(t.hero.title)}</h1>
               <p className="mt-4 max-w-[33em] text-[1.0625rem] text-slate-200 md:mt-5 md:text-[clamp(1.0625rem,1.45vw,1.25rem)]">{keepWords(t.hero.lead)}</p>
               <a href={`/${lang}/quote#form`} className={`${BUTTON} group mt-6 w-full bg-brand-600 hover:bg-brand-700 md:mt-8 md:w-auto`}>
@@ -48,9 +48,9 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
             <p className="mt-3 text-[1.125rem] text-slate-600">{keepWords(t.services.lead)}</p>
             <dl className="mt-8 grid gap-6 md:mt-10 md:auto-rows-fr md:gap-0">
               {t.services.items.map((item) => (
-                <div key={item.title} className="md:grid md:grid-cols-[minmax(0,1fr)_clamp(15rem,25vw,19rem)] md:items-center md:gap-x-6 lg:gap-x-10">
-                  <dt className="light-up type-list text-slate-900">{keepWords(item.title)}</dt>
-                  <dd className="mt-1 text-slate-600 md:mt-0">{keepWords(item.desc)}</dd>
+                <div key={item.title} className="md:flex md:items-center md:gap-x-6 lg:gap-x-8">
+                  <dt className="light-up type-list text-slate-900 md:shrink-0">{keepWords(item.title)}</dt>
+                  <dd className="mt-1 text-slate-600 md:mt-0 md:max-w-[20.5rem]">{keepWords(item.desc)}</dd>
                 </div>
               ))}
             </dl>
@@ -69,7 +69,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
                 key={row.src}
                 className={`grid items-center gap-7 md:gap-[clamp(1.75rem,5vw,4.5rem)] ${r % 2 ? "mt-16 md:mt-[clamp(3.5rem,7vw,6rem)] md:grid-cols-[1fr_1.15fr]" : "mt-8 md:mt-[clamp(2rem,4.6vw,3.75rem)] md:grid-cols-[1.15fr_1fr]"}`}
               >
-                <div className={`drift h-[clamp(17rem,35vw,27.5rem)] rounded-lg ${r % 2 ? "md:order-2" : ""}`}>
+                <div className={`drift rounded-lg md:h-[clamp(17rem,35vw,27.5rem)] ${r % 2 ? "md:order-2" : ""}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={row.src} alt={row.alt} width={1200} height={row.height} loading="lazy" decoding="async" className="w-full object-cover" />
                 </div>
