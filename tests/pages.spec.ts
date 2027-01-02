@@ -316,6 +316,13 @@ for (const { lang, htmlLang } of languages) {
         expect(finished.length, "parts that change on scroll").toBeGreaterThan(0);
         await page.emulateMedia({ reducedMotion: "no-preference", media: "print" }); // the other tests run with animations off
         await expect.poll(() => looks(parts), { message: "printed parts", timeout: 2_000 }).toEqual(finished);
+        if (path !== "") return;
+        // The moving picture can come out black on paper, so the photo under it is printed instead.
+        const walk = page.locator("main canvas");
+        await page.emulateMedia({ media: "screen" });
+        await expect(walk, "the camera walk on screen").toBeVisible();
+        await page.emulateMedia({ media: "print" });
+        await expect(walk, "the camera walk on paper").toBeHidden();
       });
 
       test(`${address} keeps the header pinned and on top while scrolling`, async ({ page }) => {
@@ -1442,6 +1449,35 @@ for (const { lang, htmlLang } of languages) {
     });
   }
 }
+
+test("the top photo of the home page moves again after reduced motion is turned on and off", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" }); // the other tests run with animations off
+  await page.goto("/en");
+  await page.addStyleTag({ content: "main section:first-child :not(.scene, canvas) { visibility: hidden }" }); // only the moving picture
+  const walk = page.locator("main canvas");
+  /** Difference between the darkest and the lightest spot: almost nothing when the picture is one flat colour. */
+  const contrast = async () => {
+    const picture = `data:image/png;base64,${(await walk.screenshot()).toString("base64")}`;
+    return page.evaluate(async (src) => {
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 64;
+      const pen = canvas.getContext("2d")!;
+      pen.drawImage(image, 0, 0, 64, 64);
+      const reds = pen.getImageData(0, 0, 64, 48).data.filter((_, i) => i % 4 === 0);
+      return Math.max(...reds) - Math.min(...reds);
+    }, picture);
+  };
+  await expect(walk, "the walk at first").toBeVisible();
+  expect(await contrast(), "contrast of the picture at first").toBeGreaterThan(60);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(walk, "the walk with reduced motion").toBeHidden();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(walk, "the walk after turning motion back on").toBeVisible();
+  expect(await contrast(), "contrast of the picture after turning motion back on").toBeGreaterThan(60);
+});
 
 for (const { path } of pages) {
   test(`language switchers stay on ${path || "the home page"}`, async ({ page }) => {

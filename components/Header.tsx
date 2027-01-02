@@ -45,7 +45,7 @@ export default function Header({ lang, t, path = "", minimal = false }: { lang: 
   const quoteHref = `/${lang}/quote`;
   const cta = "items-center rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-brand-700";
   return (
-    <header className="sticky top-0 z-40 bg-white shadow-[0_1px_0_var(--color-slate-200)]">
+    <header className="sticky top-0 z-40 bg-white shadow-[0_1px_0_var(--color-slate-200)] forced-colors:border-b">
       <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 max-[360px]:gap-1 max-[360px]:px-3 sm:px-6">
         <a href={`/${lang}`} className="flex min-h-11 shrink-0 items-center gap-2.5" aria-label="Taihue">
           {/* eslint-disable-next-line @next/next/no-img-element */}

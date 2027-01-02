@@ -36,7 +36,7 @@ void main() {
   gl_FragColor = vec4(texture2D(photo, vec2(s.x / shape + vanish.x, s.y + vanish.y)).rgb, 1.);
 }`;
 
-/** Prepares the drawing; returns a function that draws one frame, or null where WebGL is missing. */
+/** Prepares the drawing; returns functions that draw one frame and clear everything up, or null where WebGL is missing. */
 function prepare(canvas: HTMLCanvasElement, photo: HTMLImageElement) {
   const gl = canvas.getContext("webgl", { antialias: false, alpha: false, powerPreference: "low-power" });
   const program = gl?.createProgram();
@@ -50,19 +50,22 @@ function prepare(canvas: HTMLCanvasElement, photo: HTMLImageElement) {
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
     gl.attachShader(program, shader);
+    gl.deleteShader(shader); // goes away together with the program
   }
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
   gl.useProgram(program);
 
   // One triangle that covers the whole canvas.
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const corner = gl.getAttribLocation(program, "a");
   gl.enableVertexAttribArray(corner);
   gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
 
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, photo);
   for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
   for (const filter of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, filter, gl.LINEAR);
@@ -70,19 +73,26 @@ function prepare(canvas: HTMLCanvasElement, photo: HTMLImageElement) {
 
   const canvasSize = gl.getUniformLocation(program, "canvas");
   const walk = gl.getUniformLocation(program, "walk");
-  return (position: number) => {
+  const draw = (position: number) => {
     const sharpness = Math.min(devicePixelRatio || 1, innerWidth < 768 ? 2 : 1.5);
     const width = Math.round(canvas.clientWidth * sharpness);
     const height = Math.round(canvas.clientHeight * sharpness);
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
       canvas.height = height;
-      gl.viewport(0, 0, width, height);
-      gl.uniform2f(canvasSize, width, height);
     }
+    // Every time, as a new program on a canvas that already has its size does not know it yet.
+    gl.viewport(0, 0, width, height);
+    gl.uniform2f(canvasSize, width, height);
     gl.uniform1f(walk, position);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
+  const clear = () => {
+    gl.deleteTexture(texture);
+    gl.deleteBuffer(buffer);
+    gl.deleteProgram(program);
+  };
+  return { draw, clear };
 }
 
 /** A few steps into the hall, then slowly on and back. Scrolling walks further in. */
@@ -94,7 +104,7 @@ function destination(seconds: number) {
 
 /** Walks while the canvas is on screen. Returns a function that ends the walk and shows the photo again. */
 function startWalk(canvas: HTMLCanvasElement, photo: HTMLImageElement) {
-  let draw: ReturnType<typeof prepare> = null;
+  let scene: ReturnType<typeof prepare> = null;
   let frame = 0;
   let last = 0;
   let seconds = 0;
@@ -105,7 +115,7 @@ function startWalk(canvas: HTMLCanvasElement, photo: HTMLImageElement) {
     last = now;
     seconds += step;
     position += (destination(seconds) - position) * (1 - Math.exp(-5 * step));
-    draw?.(position);
+    scene?.draw(position);
     canvas.style.visibility = "visible";
     frame = requestAnimationFrame(tick);
   };
@@ -120,7 +130,8 @@ function startWalk(canvas: HTMLCanvasElement, photo: HTMLImageElement) {
   const end = () => {
     watcher.disconnect();
     pause();
-    draw = null;
+    scene?.clear();
+    scene = null;
     canvas.style.visibility = "hidden";
     canvas.removeEventListener("webglcontextlost", end);
   };
@@ -130,8 +141,8 @@ function startWalk(canvas: HTMLCanvasElement, photo: HTMLImageElement) {
   photo.decode().then(
     () => {
       if (ended) return;
-      draw = prepare(canvas, photo);
-      if (draw) watcher.observe(canvas);
+      scene = prepare(canvas, photo);
+      if (scene) watcher.observe(canvas);
     },
     () => {}, // no photo, no walk
   );
@@ -163,7 +174,8 @@ export default function HeroScene({ alt }: { alt: string }) {
     <div className="scene absolute inset-0">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img ref={photo} src="/images/hero-warehouse.webp" alt={alt} width={1707} height={960} fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full" />
-      <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 h-full w-full" style={{ visibility: "hidden" }} />
+      {/* On paper the photo itself is printed: the canvas can come out black there */}
+      <canvas ref={canvas} aria-hidden="true" className="print:hidden absolute inset-0 h-full w-full" style={{ visibility: "hidden" }} />
       <div className="shade absolute inset-0" aria-hidden="true" />
     </div>
   );
