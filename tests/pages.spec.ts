@@ -1500,13 +1500,14 @@ for (const { path } of pages) {
 
 for (const path of ["", "/quote", "/suppliers"]) {
   for (const width of [320, 360, 390, 430]) {
-    test(`/th${path} keeps the Thai word for supplier on one line on a ${width}px wide phone`, async ({ page }) => {
+    test(`/th${path} keeps the Thai words for supplier and delivery on one line on a ${width}px wide phone`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.goto(`/th${path}`);
       await page.evaluate(() => document.fonts.ready);
-      const found = await page.evaluate(() => {
-        const word = "ซัพพลายเออร์";
-        // The word may sit in its own inline element, so look through the joined visible text of each block.
+      const supplier = "ซัพพลายเออร์";
+      const delivery = "ส่งมอบ";
+      const found = await page.evaluate((words) => {
+        // A word may sit in its own inline element, so look through the joined visible text of each block.
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         const letters: ({ node: Node; offset: number } | null)[] = [];
         let text = "";
@@ -1531,26 +1532,31 @@ for (const path of ["", "/quote", "/suppliers"]) {
           for (let offset = 0; offset < data.length; offset++) letters.push({ node, offset });
           text += data;
         }
-        const uses: { text: string; lines: number; inSubmitButton: boolean }[] = [];
-        for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + word.length)) {
-          const first = letters[at]!;
-          const last = letters[at + word.length - 1]!;
-          const range = document.createRange();
-          range.setStart(first.node, first.offset);
-          range.setEnd(last.node, last.offset + 1);
-          const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
-          const tops = new Set(rects.map((rect) => Math.round(rect.top)));
-          uses.push({
-            text: text.slice(Math.max(0, at - 20), at + word.length),
-            lines: tops.size,
-            inSubmitButton: Boolean(first.node.parentElement?.closest("form button[type=submit]")),
-          });
+        const uses: { word: string; text: string; lines: number; inSubmitButton: boolean }[] = [];
+        for (const word of words) {
+          for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + word.length)) {
+            const first = letters[at]!;
+            const last = letters[at + word.length - 1]!;
+            const range = document.createRange();
+            range.setStart(first.node, first.offset);
+            range.setEnd(last.node, last.offset + 1);
+            const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
+            const tops = new Set(rects.map((rect) => Math.round(rect.top)));
+            uses.push({
+              word,
+              text: text.slice(Math.max(0, at - 20), at + word.length),
+              lines: tops.size,
+              inSubmitButton: Boolean(first.node.parentElement?.closest("form button[type=submit]")),
+            });
+          }
         }
         return uses;
-      });
-      expect(found.length, "uses of the word").toBeGreaterThan(0);
+      }, [supplier, delivery]);
+      for (const word of [supplier, delivery]) {
+        expect(found.filter((use) => use.word === word).length, `uses of ${word}`).toBeGreaterThan(0);
+      }
       if (path === "/suppliers") {
-        expect(found.some(({ inSubmitButton }) => inSubmitButton), "use of the word in the submit button").toBe(true);
+        expect(found.some((use) => use.word === supplier && use.inSubmitButton), "use of the supplier word in the submit button").toBe(true);
       }
       expect(found.filter(({ lines }) => lines !== 1), "uses that are cut in two").toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), "page width").toBeLessThanOrEqual(width);

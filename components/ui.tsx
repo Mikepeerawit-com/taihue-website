@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { contactEmail, type Dictionary } from "@/lib/i18n";
 
 /** Browsers cut these in two at the end of a line: a borrowed Thai word (supplier), Thai compounds such as "quotation", and a few Chinese words in the headline. */
-const UNBROKEN_WORDS = /(ซัพพลายเออร์|ใบเสนอราคา|ใบกำกับภาษี|ใบเสร็จรับเงิน|ใบสั่งซื้อ|ใบส่งของ|ระยะเวลา|รูปถ่าย|งานช่าง|โรงอาหาร|ผู้ค้าส่ง|工业用品|医疗用品|采购)/;
+const UNBROKEN_WORDS = /(ซัพพลายเออร์|ใบเสนอราคา|ใบกำกับภาษี|ใบเสร็จรับเงิน|ใบสั่งซื้อ|ใบส่งของ|ระยะเวลา|รูปถ่าย|งานช่าง|โรงอาหาร|ผู้ค้าส่ง|ส่งมอบ|工业用品|医疗用品|采购)/;
 
 /** Keeps each word above on one line. The text itself stays the same; texts without them pass through untouched. */
 export function keepWords(text: string): React.ReactNode {
